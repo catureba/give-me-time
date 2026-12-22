@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+  }
+  input,
+  select,
+  textarea {
+    @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900;
+  }
+  button {
+    @apply cursor-pointer disabled:cursor-default disabled:opacity-50;
+  }
+}
+
+@utility btn {
+  @apply rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800;
+}
+
+@utility btn-primary {
+  @apply rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700;
+}
+
+/* Rendered task descriptions */
+.markdown :is(h1, h2, h3) {
+  @apply mt-3 mb-1 font-semibold;
+}
+.markdown p {
+  @apply my-2;
+}
+.markdown ul {
+  @apply my-2 list-disc pl-5;
+}
+.markdown ol {
+  @apply my-2 list-decimal pl-5;
+}
+.markdown a {
+  @apply text-violet-600 underline;
+}
+.markdown code {
+  @apply rounded bg-zinc-200 px-1 dark:bg-zinc-800;
+}

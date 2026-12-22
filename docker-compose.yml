@@ -1,0 +1,22 @@
+# Deploy no Dokploy: as variáveis vêm da aba Environment do serviço.
+# O domínio é configurado na aba Domains, apontando para o serviço "web", porta 3000.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      AUTH_URL: ${AUTH_URL:?defina AUTH_URL}
+      AUTH_SECRET: ${AUTH_SECRET:?defina AUTH_SECRET}
+      AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:?defina AUTH_GOOGLE_ID}
+      AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:?defina AUTH_GOOGLE_SECRET}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:?defina ALLOWED_EMAILS}
+      AUTH_TRUST_HOST: "true"
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Sao_Paulo}
+    volumes:
+      # Banco SQLite e imagens anexadas. Apagar este volume apaga os dados.
+      - data:/app/apps/web/data
+
+volumes:
+  data:

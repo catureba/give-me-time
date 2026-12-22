@@ -46,3 +46,9 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# workspaces and local secrets
+node_modules/
+.env*
+!.env.example
+*.tsbuildinfo
