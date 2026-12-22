@@ -46,6 +46,16 @@ No cliente OAuth do Google, adicione o URI `https://seu-dominio/api/auth/callbac
 
 O banco e as imagens ficam no volume `data`. Faça backup dele.
 
+## CI/CD e troca sem downtime
+
+1. Todo push e PR roda testes, tipos, lint, build e um teste do container (`.github/workflows/ci.yml`).
+2. Na `main`, se tudo passar, o GitHub Actions avança a branch `production`. O Dokploy publica essa branch.
+3. O Swarm sobe o container novo ao lado do antigo (`start-first`) e só troca quando `/api/health` responde. Se falhar, mantém o antigo (`rollback`).
+
+No Dokploy: branch `production` com Autodeploy, volume `give-me-time-data` em `/app/apps/web/data` e, em Swarm Settings, `Update Config` com `Order: start-first` e `FailureAction: rollback`.
+
+Como as duas versões dividem o banco durante a troca, uma migração não pode remover nem renomear o que a versão anterior usa.
+
 ## Conectar uma IA (MCP)
 
 O endereço é `https://seu-dominio/api/mcp`. A IA abre uma página do app, você entra com Google e clica em **Permitir**. O passo a passo para Claude, ChatGPT e Claude Code está em **Conectar IA**, dentro do app, onde também dá para revogar cada conexão.

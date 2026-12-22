@@ -1,0 +1,57 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint -w apps/web
+      - run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t gmt .
+      - name: Wait for the container to become healthy
+        run: |
+          docker run -d --name gmt -e AUTH_SECRET=ci-only-not-a-real-secret-0123456789 gmt
+          for i in $(seq 1 45); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' gmt)
+            [ "$status" = healthy ] && exit 0
+            sleep 2
+          done
+          docker logs gmt
+          exit 1
+
+  # Dokploy deploys the "production" branch, so it only ever sees code that passed.
+  release:
+    needs: [check, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: git push origin HEAD:refs/heads/production
