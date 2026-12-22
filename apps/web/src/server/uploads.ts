@@ -29,19 +29,25 @@ export async function saveImage(file: File) {
   return name;
 }
 
-export async function readImage(name: string) {
+/** Bytes and type of a stored image. The name is validated, so it cannot leave the folder. */
+export async function loadImage(name: string) {
   const match = /^[a-f0-9-]{36}\.(png|jpg|gif|webp)$/.exec(name);
   if (!match) throw new UserError("Imagem não encontrada", 404);
   try {
     const bytes = await readFile(path.join(UPLOAD_DIR, name));
-    return new Response(new Uint8Array(bytes), {
-      headers: {
-        "Content-Type": TYPES[match[1] as keyof typeof TYPES],
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, max-age=31536000, immutable",
-      },
-    });
+    return { bytes, mimeType: TYPES[match[1] as keyof typeof TYPES] };
   } catch {
     throw new UserError("Imagem não encontrada", 404);
   }
+}
+
+export async function readImage(name: string) {
+  const { bytes, mimeType } = await loadImage(name);
+  return new Response(new Uint8Array(bytes), {
+    headers: {
+      "Content-Type": mimeType,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=31536000, immutable",
+    },
+  });
 }

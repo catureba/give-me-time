@@ -34,9 +34,13 @@ async function log(taskId: string, action: string) {
   await db.insert(history).values({ taskId, action, at: now() });
 }
 
-export async function listTasks(): Promise<Task[]> {
+export async function listTasks({ archived = false } = {}): Promise<Task[]> {
   const db = await getDb();
-  return db.select().from(tasks).where(ne(tasks.status, "archived")).orderBy(tasks.createdAt);
+  return db
+    .select()
+    .from(tasks)
+    .where(archived ? undefined : ne(tasks.status, "archived"))
+    .orderBy(tasks.createdAt);
 }
 
 export async function getTask(id: string): Promise<Task> {

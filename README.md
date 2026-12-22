@@ -58,7 +58,7 @@ Como as duas versões dividem o banco durante a troca, uma migração não pode 
 
 ## Conectar uma IA (MCP)
 
-O endereço é `https://seu-dominio/api/mcp`. A IA abre uma página do app, você entra com Google e clica em **Permitir**. O passo a passo para Claude, ChatGPT e Claude Code está em **Conectar IA**, dentro do app, onde também dá para revogar cada conexão.
+O endereço é `https://seu-dominio/api/mcp`. A IA conectada lista, busca, cria, edita, inicia, conclui, arquiva e exclui tarefas, vê e anexa imagens, consulta agenda, histórico e progresso. Ela não gerencia tokens nem conexões. A IA abre uma página do app, você entra com Google e clica em **Permitir**. O passo a passo para Claude, ChatGPT e Claude Code está em **Conectar IA**, dentro do app, onde também dá para revogar cada conexão.
 
 Só são aceitos como retorno o claude.ai, o claude.com, o chatgpt.com e programas no próprio computador (`localhost`). Para programas sem navegador existe o token manual.
 
