@@ -1,18 +1,29 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { TokenManager } from "@/components/TokenManager";
+import { ConnectGuide } from "@/components/ConnectGuide";
+import { AccessList, TokenManager } from "@/components/TokenManager";
 import { isSignedIn } from "@/server/guard";
+import { mcpUrl, publicUrl } from "@/server/url";
 
 export default async function Settings() {
   if (!(await isSignedIn())) redirect("/login");
-  const list = await headers();
-  const protocol = list.get("x-forwarded-proto") ?? "http";
+  const url = mcpUrl(publicUrl(await headers()));
   return (
-    <main className="mx-auto max-w-2xl space-y-4 p-4">
+    <main className="mx-auto max-w-2xl space-y-6 p-4">
       <Link href="/" className="btn">‹ Voltar</Link>
-      <h1 className="text-xl font-semibold">Conectar uma IA (MCP)</h1>
-      <TokenManager url={`${protocol}://${list.get("host")}/api/mcp`} />
+      <h1 className="text-xl font-semibold">Conectar uma IA</h1>
+      <ConnectGuide url={url} />
+      <section className="space-y-2">
+        <h2 className="font-semibold">Conexões autorizadas</h2>
+        <AccessList endpoint="/api/connections" empty="Nenhuma IA conectada ainda." />
+      </section>
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">Avançado: token manual</summary>
+        <div className="mt-3">
+          <TokenManager url={url} />
+        </div>
+      </details>
     </main>
   );
 }

@@ -1,18 +1,17 @@
 import "server-only";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
+import { secret, sha256 } from "./crypto";
 import { getDb } from "./db";
 import { apiTokens } from "./schema";
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
-
 export async function createToken(name: string) {
-  const token = `gmt_${randomBytes(32).toString("base64url")}`;
+  const token = secret("gmt");
   const db = await getDb();
   await db.insert(apiTokens).values({
     id: randomUUID(),
     name,
-    hash: hashToken(token),
+    hash: sha256(token),
     createdAt: new Date().toISOString(),
   });
   return token;
@@ -41,7 +40,7 @@ export async function verifyToken(token: string) {
   const rows = await db
     .update(apiTokens)
     .set({ lastUsedAt: new Date().toISOString() })
-    .where(eq(apiTokens.hash, hashToken(token)))
+    .where(eq(apiTokens.hash, sha256(token)))
     .returning({ id: apiTokens.id });
   return rows.length === 1;
 }

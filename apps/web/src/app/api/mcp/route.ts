@@ -1,14 +1,26 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { buildServer } from "@/server/mcp";
+import { verifyAccessToken } from "@/server/oauth";
 import { verifyToken } from "@/server/tokens";
+import { publicUrl } from "@/server/url";
 
 const handler = createMcpHandler(() => buildServer());
 
-// Only a personal token opens this door: the browser session and AUTH_DISABLED do not apply.
+// Only an OAuth access token or a personal token opens this door: the browser session
+// and AUTH_DISABLED do not apply.
 async function serve(request: Request) {
   const [scheme, token] = (request.headers.get("authorization") ?? "").split(" ");
-  if (scheme?.toLowerCase() !== "bearer" || !token || !(await verifyToken(token))) {
-    return Response.json({ error: "Token ausente ou revogado" }, { status: 401, headers: { "WWW-Authenticate": "Bearer" } });
+  const valid =
+    scheme?.toLowerCase() === "bearer" &&
+    !!token &&
+    ((await verifyAccessToken(token)) || (await verifyToken(token)));
+  if (!valid) {
+    // The metadata address is how Claude and ChatGPT discover where to sign in.
+    const metadata = `${publicUrl(request.headers)}/.well-known/oauth-protected-resource/api/mcp`;
+    return Response.json(
+      { error: "Token ausente, expirado ou revogado" },
+      { status: 401, headers: { "WWW-Authenticate": `Bearer resource_metadata="${metadata}"` } },
+    );
   }
   return handler.fetch(request);
 }

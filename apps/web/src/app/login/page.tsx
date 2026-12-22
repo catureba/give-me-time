@@ -1,7 +1,9 @@
 import { signIn } from "@/server/auth";
 
 export default async function Login({ searchParams }: PageProps<"/login">) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
+  // Only ever return to the authorization page, never to an address taken from the URL.
+  const redirectTo = typeof next === "string" && next.startsWith("/oauth/authorize?") ? next : "/";
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
       <h1 className="text-3xl font-semibold">Give Me Time</h1>
@@ -10,7 +12,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
       <form
         action={async () => {
           "use server";
-          await signIn("google", { redirectTo: "/" });
+          await signIn("google", { redirectTo });
         }}
       >
         <button className="btn-primary">Entrar com Google</button>

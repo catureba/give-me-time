@@ -48,10 +48,10 @@ O banco e as imagens ficam no volume `data`. Faça backup dele.
 
 ## Conectar uma IA (MCP)
 
-Em **Conectar IA**, crie um token e rode o comando mostrado (Claude Code). O endpoint é `/api/mcp`, autenticado com `Authorization: Bearer <token>`.
+O endereço é `https://seu-dominio/api/mcp`. A IA abre uma página do app, você entra com Google e clica em **Permitir**. O passo a passo para Claude, ChatGPT e Claude Code está em **Conectar IA**, dentro do app, onde também dá para revogar cada conexão.
 
-O claude.ai e o ChatGPT na web exigem um endereço público e, em geral, OAuth. Isso ainda não foi implementado.
+Só são aceitos como retorno o claude.ai, o claude.com, o chatgpt.com e programas no próprio computador (`localhost`). Para programas sem navegador existe o token manual.
 
 ## Ainda não feito
 
-Tarefas recorrentes, Google Agenda, e-mail, conquistas, metas semanais, prévia rica de links, arrastar em telas de toque e OAuth para o MCP.
+Tarefas recorrentes, Google Agenda, e-mail, conquistas, metas semanais, prévia rica de links e arrastar em telas de toque.

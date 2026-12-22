@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { request } from "./api";
 
 interface Token {
@@ -12,20 +12,65 @@ interface Token {
 
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR");
 
-export function TokenManager({ url }: { url: string }) {
-  const [tokens, setTokens] = useState<Token[]>([]);
-  const [name, setName] = useState("");
-  const [created, setCreated] = useState("");
-  const [error, setError] = useState("");
+function Rows({ items, onRevoke }: { items: Token[]; onRevoke: (item: Token) => void }) {
+  return (
+    <ul className="space-y-2 text-sm">
+      {items.map((t) => (
+        <li key={t.id} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+          <span>
+            <span className="font-medium">{t.name}</span>
+            <span className="block text-xs text-zinc-500">
+              Criado em {when(t.createdAt)} · {t.lastUsedAt ? `usado em ${when(t.lastUsedAt)}` : "nunca usado"}
+            </span>
+          </span>
+          <button className="btn text-red-600" onClick={() => onRevoke(t)}>
+            Revogar
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-  const load = () => request<Token[]>("/api/tokens").then(setTokens).catch((e: Error) => setError(e.message));
+function useAccess(endpoint: string) {
+  const [items, setItems] = useState<Token[] | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(
+    () => request<Token[]>(endpoint).then(setItems).catch((e: Error) => setError(e.message)),
+    [endpoint],
+  );
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
+
+  const revoke = async (item: Token) => {
+    if (!confirm(`Revogar o acesso de "${item.name}"?`)) return;
+    await request(`${endpoint}/${item.id}`, "DELETE").catch((e: Error) => setError(e.message));
+    await load();
+  };
+  return { items, error, setError, load, revoke };
+}
+
+/** Anything with access to the tasks, with a button to cut it off. */
+export function AccessList({ endpoint, empty }: { endpoint: string; empty: string }) {
+  const { items, error, revoke } = useAccess(endpoint);
+  return (
+    <>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {items?.length === 0 && <p className="text-sm text-zinc-500">{empty}</p>}
+      <Rows items={items ?? []} onRevoke={revoke} />
+    </>
+  );
+}
+
+export function TokenManager({ url }: { url: string }) {
+  const { items, error, setError, load, revoke } = useAccess("/api/tokens");
+  const [name, setName] = useState("");
+  const [created, setCreated] = useState("");
 
   return (
     <div className="space-y-4 text-sm">
-      <p>Crie um token para cada IA ou computador. Ele dá acesso a todas as suas tarefas e aparece uma única vez.</p>
+      <p>Para programas sem login no navegador. O token dá acesso a todas as suas tarefas e aparece uma única vez.</p>
       <form
         className="flex gap-2"
         onSubmit={async (e) => {
@@ -40,7 +85,7 @@ export function TokenManager({ url }: { url: string }) {
           }
         }}
       >
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Claude Code no Mac" aria-label="Nome do token" />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: script no servidor" aria-label="Nome do token" />
         <button className="btn-primary shrink-0">Criar token</button>
       </form>
       {error && <p role="alert" className="text-red-600">{error}</p>}
@@ -52,28 +97,7 @@ export function TokenManager({ url }: { url: string }) {
           </pre>
         </div>
       )}
-      <ul className="space-y-2">
-        {tokens.map((t) => (
-          <li key={t.id} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-            <span>
-              <span className="font-medium">{t.name}</span>
-              <span className="block text-xs text-zinc-500">
-                Criado em {when(t.createdAt)} · {t.lastUsedAt ? `usado em ${when(t.lastUsedAt)}` : "nunca usado"}
-              </span>
-            </span>
-            <button
-              className="btn text-red-600"
-              onClick={async () => {
-                if (!confirm(`Revogar o token "${t.name}"?`)) return;
-                await request(`/api/tokens/${t.id}`, "DELETE").catch((e: Error) => setError(e.message));
-                await load();
-              }}
-            >
-              Revogar
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Rows items={items ?? []} onRevoke={revoke} />
     </div>
   );
 }
