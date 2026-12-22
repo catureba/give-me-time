@@ -15,6 +15,13 @@
       "when": 1797973800509,
       "tag": "0001_shallow_karma",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797982255013,
+      "tag": "0002_nice_molten_man",
+      "breakpoints": true
     }
   ]
 }

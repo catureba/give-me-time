@@ -1,4 +1,5 @@
 import type { Difficulty, Task } from "./task";
+import { isBlocked, subtasksOf, viewTasks } from "./views";
 
 export interface Window {
   startMin: number;
@@ -45,7 +46,9 @@ const LONG_WINDOW = 90;
 export function rankForWindow(tasks: Task[], size: number): Task[] {
   const harderFirst = size >= LONG_WINDOW ? -1 : 1;
   return tasks
-    .filter((t) => t.status === "pending" && t.date === null && t.estimateMin <= size)
+    .filter((t) => t.status === "pending" && !t.trashedAt && t.date === null && t.estimateMin <= size)
+    // Blocked tasks wait; a task with open subtasks is done through them.
+    .filter((t) => !isBlocked(t, tasks) && !subtasksOf(t, tasks).some((c) => c.status === "pending"))
     .sort(
       (a, b) =>
         b.priority - a.priority ||
@@ -68,7 +71,7 @@ export function suggestNext(
   skipIds: string[] = [],
   day: DayBounds = DEFAULT_DAY,
 ): Suggestion {
-  const busy = tasks.filter((t) => t.date === today && t.status === "pending");
+  const busy = viewTasks(tasks, today, today).filter((t) => t.date === today && t.status === "pending");
   const window = freeWindows(busy, day, nowMin).find((w) => w.startMin <= nowMin) ?? null;
   if (!window) return { window: null, task: null, alternatives: [] };
 

@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { formatMinute, suggestNext, type Task, type ZonedNow } from "@gmt/core";
-import type { Actions } from "./Dashboard";
+import { formatMinute, suggestNext } from "@gmt/core";
+import type { ViewProps } from "./types";
 import { Badges } from "./badges";
 
-export function NextTask({ tasks, now, actions }: { tasks: Task[]; now: ZonedNow; actions: Actions }) {
+export function NextTask({ all: tasks, projects, now, actions }: ViewProps) {
   const [skipped, setSkipped] = useState<string[]>([]);
   const { window, task } = suggestNext(tasks, now.date, now.minute, skipped);
   const started = tasks.find((t) => t.status === "pending" && t.startedAt);
@@ -22,7 +22,7 @@ export function NextTask({ tasks, now, actions }: { tasks: Task[]; now: ZonedNow
           <button className="text-left text-lg font-medium" onClick={() => actions.open(shown.id)}>
             {shown.title}
           </button>
-          <Badges task={shown} />
+          <Badges task={shown} all={tasks} projects={projects} />
           <span className="ml-auto flex gap-2">
             {!started && (
               <>
@@ -33,6 +33,11 @@ export function NextTask({ tasks, now, actions }: { tasks: Task[]; now: ZonedNow
                   Pular
                 </button>
               </>
+            )}
+            {started && (
+              <button className="btn" onClick={() => actions.stop(started.id)}>
+                Pausar
+              </button>
             )}
             <button className="btn-primary" onClick={() => actions.update(shown.id, { status: "done" })}>
               Concluir

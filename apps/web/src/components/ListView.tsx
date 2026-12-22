@@ -1,0 +1,44 @@
+"use client";
+
+import { addDays, coversDay, formatMinute, viewTasks } from "@gmt/core";
+import { Badges } from "./badges";
+import { tint } from "./colors";
+import { dayLabel, type ViewProps } from "./types";
+
+const DAYS = 60;
+
+export function ListView({ tasks, all, projects, now, actions }: ViewProps) {
+  const last = addDays(now.date, DAYS - 1);
+  const shown = viewTasks(tasks, now.date, last);
+  const days = Array.from({ length: DAYS }, (_, i) => addDays(now.date, i))
+    .map((date) => ({
+      date,
+      list: shown.filter((t) => coversDay(t, date)).sort((a, b) => (a.startMin ?? -1) - (b.startMin ?? -1)),
+    }))
+    .filter((d) => d.list.length);
+
+  if (!days.length) return <p className="text-sm text-zinc-500">Nada marcado nos próximos {DAYS} dias.</p>;
+  return (
+    <div className="space-y-4">
+      {days.map(({ date, list }) => (
+        <section key={date}>
+          <h3 className="mb-1 text-sm font-semibold">{dayLabel(date, { weekday: "long", day: "numeric", month: "long" })}</h3>
+          <ul className="space-y-1">
+            {list.map((t) => (
+              <li key={t.id}>
+                <button className={`flex w-full flex-wrap items-center gap-2 rounded-lg border-l-4 px-3 py-2 text-left text-sm ${tint(t.color)} ${t.status === "done" ? "line-through opacity-60" : ""}`} onClick={() => actions.open(t.id)}>
+                  <span className="w-24 shrink-0 opacity-70">
+                    {t.startMin === null ? "Dia inteiro" : `${formatMinute(t.startMin)}–${formatMinute(t.endMin!)}`}
+                  </span>
+                  <span className="font-medium">{t.title}</span>
+                  {t.location && <span className="opacity-70">📍 {t.location}</span>}
+                  <Badges task={t} all={all} projects={projects} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

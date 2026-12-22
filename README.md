@@ -46,6 +46,15 @@ No cliente OAuth do Google, adicione o URI `https://seu-dominio/api/auth/callbac
 
 O banco e as imagens ficam no volume `data`. Faça backup dele.
 
+## Calendário e organização
+
+- **Datas:** com horário, dia inteiro, vários dias ou sem data.
+- **Repetição:** diária, semanal (dias escolhidos), mensal (dias do mês ou "2ª terça") e anual, com intervalo e fim em uma data ou após N vezes. Cada dia pode ser editado ou excluído sozinho, "este e os próximos" ou todos.
+- **Visões:** dia, semana, mês, programação, caixa (notas), quadro, tabela e lixeira.
+- **Organização:** projetos, etiquetas, cores, fixar, lista de verificação, subtarefas, dependências, busca e arquivo.
+
+Ainda não há: lembrete com o app fechado, convidados, sincronização com o Google Agenda, evento com horário que passa da meia-noite, fuso por evento, campos personalizados e páginas aninhadas.
+
 ## CI/CD e troca sem downtime
 
 1. Todo push e PR roda testes, tipos, lint, build e um teste do container (`.github/workflows/ci.yml`).

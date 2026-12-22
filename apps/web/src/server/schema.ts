@@ -1,3 +1,4 @@
+import { COLORS, type Recurrence } from "@gmt/core";
 import { integer, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
 
 export const tasks = sqliteTable(
@@ -20,6 +21,20 @@ export const tasks = sqliteTable(
     completedAt: text("completed_at"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
+    // Added after the first release: each has a default, so the previous version can still insert.
+    allDay: integer("all_day", { mode: "boolean" }).notNull().default(false),
+    endDate: text("end_date"),
+    recurrence: text("recurrence", { mode: "json" }).$type<Recurrence>(),
+    location: text("location").notNull().default(""),
+    reminders: text("reminders", { mode: "json" }).$type<number[]>().notNull().default([]),
+    color: text("color", { enum: COLORS }),
+    pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
+    labels: text("labels", { mode: "json" }).$type<string[]>().notNull().default([]),
+    checklist: text("checklist", { mode: "json" }).$type<{ text: string; done: boolean }[]>().notNull().default([]),
+    projectId: text("project_id"),
+    parentId: text("parent_id"),
+    blockedBy: text("blocked_by", { mode: "json" }).$type<string[]>().notNull().default([]),
+    trashedAt: text("trashed_at"),
   },
   (t) => [index("tasks_date_idx").on(t.date), index("tasks_status_idx").on(t.status)],
 );
@@ -76,4 +91,11 @@ export const oauthGrants = sqliteTable("oauth_grants", {
   refreshExpiresAt: text("refresh_expires_at").notNull(),
   createdAt: text("created_at").notNull(),
   lastUsedAt: text("last_used_at"),
+});
+
+export const projects = sqliteTable("projects", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  color: text("color", { enum: COLORS }),
+  createdAt: text("created_at").notNull(),
 });

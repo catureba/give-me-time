@@ -1,6 +1,8 @@
 # Melhorias de UI e UX
 
-Revisão do app em desktop (1211 px) e celular (375 px), com leitura do código. Nada daqui foi implementado.
+Revisão do app em desktop (1211 px) e celular (375 px), com leitura do código.
+
+**Já implementado depois desta revisão:** itens 1, 2, 5, 7, 13, 16, 19, 21, 23, 24, 25, subtarefas, dependências, projetos e etiquetas. Do item 14, falta mudar a duração arrastando e funcionar no toque; do 18, falta o cronômetro.
 
 Esforço relativo: **P** pequeno, **M** médio, **G** grande. Impacto: ★ a ★★★.
 

@@ -1,6 +1,10 @@
 import { api } from "@/server/guard";
-import { startTask } from "@/server/tasks";
+import { startTask, stopTask } from "@/server/tasks";
 
 export const POST = api(async (_request, { params }: RouteContext<"/api/tasks/[id]/start">) =>
-  startTask((await params).id),
+  startTask(decodeURIComponent((await params).id)),
+);
+
+export const DELETE = api(async (_request, { params }: RouteContext<"/api/tasks/[id]/start">) =>
+  stopTask((await params).id),
 );
