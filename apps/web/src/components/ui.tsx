@@ -2,7 +2,7 @@
 
 import { ChevronDown, X, type LucideIcon } from "lucide-react";
 import { AlertDialog, Dialog, DropdownMenu, Popover, Tooltip as Tip } from "radix-ui";
-import { useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { useSyncExternalStore, type ComponentProps, type DragEvent, type ReactNode } from "react";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -52,6 +52,7 @@ export function Modal({
   side = false,
   footer,
   onPaste,
+  onDrop,
   children,
 }: {
   title: ReactNode;
@@ -60,14 +61,27 @@ export function Modal({
   side?: boolean;
   footer?: ReactNode;
   onPaste?: ComponentProps<"div">["onPaste"];
+  /** Files dropped anywhere on the dialog. */
+  onDrop?: (files: File[]) => void;
   children: ReactNode;
 }) {
+  // Only files: dragging selected text into a field keeps working.
+  const isFile = (e: DragEvent) => e.dataTransfer.types.includes("Files");
+  const fileDrop = onDrop && {
+    onDragOver: (e: DragEvent) => isFile(e) && e.preventDefault(),
+    onDrop: (e: DragEvent) => {
+      if (!isFile(e)) return;
+      e.preventDefault();
+      onDrop([...e.dataTransfer.files]);
+    },
+  };
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className={overlay} />
+        <Dialog.Overlay className={overlay} {...fileDrop} />
         <Dialog.Content
           onPaste={onPaste}
+          {...fileDrop}
           onInteractOutside={keepForToasts}
           {...(!description && { "aria-describedby": undefined })}
           className={cx(

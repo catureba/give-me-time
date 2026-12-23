@@ -1,0 +1,1 @@
+ALTER TABLE `people` ADD `photos` text DEFAULT '[]' NOT NULL;

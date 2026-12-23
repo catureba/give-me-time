@@ -1,10 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { COLORS, dateSchema, zonedNow, type BirthdayOn, type Person } from "@gmt/core";
+import { COLORS, MAX_PHOTOS, dateSchema, zonedNow, type BirthdayOn, type Person } from "@gmt/core";
 import { TIME_ZONE } from "./config";
 import * as service from "./people";
 import { UserError } from "./errors";
-import { loadImage, saveImage } from "./uploads";
+import { loadImage, savePhoto } from "./uploads";
 
 type Reply = (work: () => Promise<unknown>) => Promise<{
   isError?: boolean;
@@ -174,14 +174,18 @@ export function registerPeopleTools(server: McpServer, reply: Reply) {
   server.registerTool(
     "definir_foto",
     {
-      description: "Define a foto de uma pessoa (PNG, JPG, GIF ou WebP até 5 MB)",
+      description: "Define a foto de perfil (recortada em 1000x1000) e a guarda nas fotos da pessoa. PNG, JPG, GIF ou WebP até 5 MB",
       inputSchema: z.object({ id, conteudo_base64: z.base64().max(MAX_BASE64, "Imagem maior que 5 MB") }),
     },
     ({ id, conteudo_base64 }) =>
       reply(async () => {
-        await service.getPerson(id);
-        const photo = await saveImage(new File([Buffer.from(conteudo_base64, "base64")], "foto"));
-        await service.updatePerson(id, { photo });
+        // Check first, so a bad id or a full gallery leaves no orphan file.
+        const { photos } = await service.getPerson(id);
+        if (photos.length >= MAX_PHOTOS) throw new UserError(`Limite de ${MAX_PHOTOS} fotos por pessoa`);
+        const file = new File([Buffer.from(conteudo_base64, "base64")], "foto");
+        const full = await savePhoto(file, "photo");
+        const photo = await savePhoto(file, "profile");
+        await service.updatePerson(id, { photo, photos: [...photos, full] });
         return shown(id);
       }),
   );

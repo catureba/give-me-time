@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { COLORS, birthdaysBetween, zonedNow, addDays, type Circle, type Person, type Relationship, type Membership } from "@gmt/core";
-import { Cake, FileText, Plus, Search, Trash2, Users, UsersRound, Waypoints, X } from "lucide-react";
+import { useCallback, useEffect, useState, type ClipboardEvent, type FormEvent } from "react";
+import { COLORS, MAX_PHOTOS, birthdaysBetween, zonedNow, addDays, type Circle, type Person, type Relationship, type Membership } from "@gmt/core";
+import { Cake, FileText, ImagePlus, Plus, Search, Trash2, UserRound, Users, UsersRound, Waypoints, X } from "lucide-react";
 import { toast } from "sonner";
 import { request } from "./api";
 import { COLOR_NAME, DOT } from "./colors";
@@ -36,6 +36,8 @@ const toForm = (p: Person | null, circles: Map<string, string>) => ({
   name: p?.name ?? "",
   nickname: p?.nickname ?? "",
   photo: p?.photo ?? null,
+  // Older records have only the profile picture.
+  photos: p?.photos.length ? p.photos : p?.photo ? [p.photo] : [],
   emails: p?.emails.join("\n") ?? "",
   phones: p?.phones.join("\n") ?? "",
   day: p?.birthday?.day.toString() ?? "",
@@ -60,14 +62,64 @@ function PersonForm({ person, data, error, run, onClose, onOpen }: {
   const [busy, setBusy] = useState(false);
   const [type, setType] = useState("");
   const [other, setOther] = useState("");
-  const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
+  // From the latest state: photos finish uploading while the user is still typing.
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [dragging, setDragging] = useState(false);
   const name = (id: string) => data.people.find((p) => p.id === id)?.name ?? "?";
   const relations = data.relationships.filter((r) => r.personId === person?.id || r.relatedId === person?.id);
 
-  const upload = async (file: File) => {
+  const send = async (file: Blob, kind: "photo" | "profile") => {
     const body = new FormData();
     body.set("file", file);
-    await run(async () => set({ photo: (await request<{ name: string }>("/api/uploads", "POST", body)).name }));
+    body.set("kind", kind);
+    return (await request<{ name: string }>("/api/uploads", "POST", body)).name;
+  };
+
+  const sending = async (work: () => Promise<unknown>) => {
+    setUploading(true);
+    setPhotoError("");
+    try {
+      await work();
+    } catch (e) {
+      setPhotoError((e as Error).message);
+    }
+    setUploading(false);
+  };
+
+  /** Each photo is kept; the first one of a person without a picture also becomes it. */
+  const upload = (files: File[]) => {
+    setDragging(false);
+    const images = files.filter((f) => f.type.startsWith("image/"));
+    if (uploading || !images.length) return;
+    sending(async () => {
+      let needsProfile = !form.photo;
+      let room = MAX_PHOTOS - form.photos.length;
+      for (const file of images) {
+        if (room-- <= 0) throw new Error(`Limite de ${MAX_PHOTOS} fotos por pessoa`);
+        const name = await send(file, "photo");
+        setForm((f) => ({ ...f, photos: [...f.photos, name] }));
+        if (needsProfile) {
+          set({ photo: await send(file, "profile") });
+          needsProfile = false;
+        }
+      }
+    });
+  };
+
+  const makeProfile = (name: string) =>
+    sending(async () => {
+      const response = await fetch(photoUrl(name));
+      if (!response.ok) throw new Error("Não consegui abrir essa foto");
+      set({ photo: await send(await response.blob(), "profile") });
+    });
+
+  const paste = (event: ClipboardEvent) => {
+    const images = [...event.clipboardData.files].filter((f) => f.type.startsWith("image/"));
+    if (!images.length) return;
+    event.preventDefault();
+    upload(images);
   };
 
   const submit = async (event: FormEvent) => {
@@ -77,6 +129,7 @@ function PersonForm({ person, data, error, run, onClose, onOpen }: {
       name: form.name,
       nickname: form.nickname,
       photo: form.photo,
+      photos: form.photos,
       emails: lines(form.emails),
       phones: lines(form.phones),
       birthday: form.day && form.month ? { day: Number(form.day), month: Number(form.month), year: form.year ? Number(form.year) : null } : null,
@@ -97,9 +150,11 @@ function PersonForm({ person, data, error, run, onClose, onOpen }: {
       side
       title={person ? person.name : "Nova pessoa"}
       onClose={onClose}
+      onPaste={paste}
+      onDrop={upload}
       footer={
         <>
-          <button form="person-form" className="btn-primary" disabled={busy}>Salvar</button>
+          <button form="person-form" className="btn-primary" disabled={busy || uploading}>Salvar</button>
           <span className="flex-1" />
           {person && (
             <IconButton
@@ -116,12 +171,50 @@ function PersonForm({ person, data, error, run, onClose, onOpen }: {
     >
       <form id="person-form" onSubmit={submit} className="space-y-3">
         {error && <Alert tone="error">{error}</Alert>}
-        <div className="flex items-center gap-3">
-          <Avatar person={{ name: form.name || "?", photo: form.photo }} size="h-16 w-16 text-xl" />
-          <div className="space-y-1">
-            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="Foto" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-            {form.photo && <button type="button" className="btn" onClick={() => set({ photo: null })}>Tirar foto</button>}
+        <div
+          className={`space-y-2 rounded-xl border border-dashed p-3 ${dragging ? "border-violet-500 bg-violet-50 dark:bg-violet-950/30" : "border-zinc-300 dark:border-zinc-700"}`}
+          onDragOver={() => setDragging(true)}
+          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
+          onDrop={() => setDragging(false)}
+        >
+          <div className="flex items-center gap-3">
+            <Avatar person={{ name: form.name || "?", photo: form.photo }} size="h-16 w-16 text-xl" />
+            <div className="space-y-1">
+              <div className="flex flex-wrap gap-2">
+                <label className="btn cursor-pointer focus-within:ring-2 focus-within:ring-violet-500">
+                  <ImagePlus className="size-4" aria-hidden /> Adicionar fotos
+                  <input
+                    type="file"
+                    multiple
+                    className="sr-only"
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                    disabled={uploading}
+                    onChange={(e) => {
+                      upload([...(e.target.files ?? [])]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {form.photo && <button type="button" className="btn" onClick={() => set({ photo: null })}>Tirar foto de perfil</button>}
+              </div>
+              <p className="text-xs text-zinc-500" role="status">{uploading ? "Tratando fotos…" : "Você também pode arrastar ou colar aqui."}</p>
+            </div>
           </div>
+          {photoError && <Alert tone="error">{photoError}</Alert>}
+          {form.photos.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {form.photos.map((name) => (
+                <figure key={name} className="relative">
+                  <a href={photoUrl(name)} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- private files served by our own API */}
+                    <img src={photoUrl(name)} alt="Foto da pessoa" className="size-24 rounded-lg object-cover" />
+                  </a>
+                  <IconButton icon={UserRound} label="Usar como foto de perfil" disabled={uploading} className="!absolute bottom-1 left-1 !size-6 bg-white/90 dark:bg-zinc-900/90" onClick={() => makeProfile(name)} />
+                  <IconButton icon={X} label="Remover foto" className="!absolute top-1 right-1 !size-6 bg-white/90 dark:bg-zinc-900/90" onClick={() => set({ photos: form.photos.filter((p) => p !== name) })} />
+                </figure>
+              ))}
+            </div>
+          )}
         </div>
         <Field label="Nome"><input required maxLength={200} value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
         <div className="grid grid-cols-2 gap-2">

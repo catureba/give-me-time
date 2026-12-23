@@ -108,6 +108,7 @@ export const people = sqliteTable("people", {
   name: text("name").notNull(),
   nickname: text("nickname").notNull().default(""),
   photo: text("photo"),
+  photos: text("photos", { mode: "json" }).$type<string[]>().notNull().default([]),
   emails: text("emails", { mode: "json" }).$type<string[]>().notNull(),
   phones: text("phones", { mode: "json" }).$type<string[]>().notNull(),
   birthday: text("birthday", { mode: "json" }).$type<Birthday>(),

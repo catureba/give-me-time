@@ -15,10 +15,14 @@ export const birthdaySchema = z
 
 export type Birthday = z.infer<typeof birthdaySchema>;
 
+/** Gallery size. The profile picture is a square copy kept apart, in `photo`. */
+export const MAX_PHOTOS = 20;
+
 const personFields = {
   name: z.string().trim().min(1, "Nome obrigatório").max(200),
   nickname: short,
   photo: imageName.nullable(),
+  photos: z.array(imageName).max(MAX_PHOTOS, `Limite de ${MAX_PHOTOS} fotos por pessoa`),
   emails: z.array(z.email("E-mail inválido")).max(10),
   phones: z.array(z.string().trim().min(3).max(40)).max(10),
   birthday: birthdaySchema.nullable(),
@@ -30,6 +34,7 @@ export const createPersonSchema = z.object({
   name: personFields.name,
   nickname: personFields.nickname.default(""),
   photo: personFields.photo.default(null),
+  photos: personFields.photos.default([]),
   emails: personFields.emails.default([]),
   phones: personFields.phones.default([]),
   birthday: personFields.birthday.default(null),
@@ -62,6 +67,7 @@ export interface Person {
   name: string;
   nickname: string;
   photo: string | null;
+  photos: string[];
   emails: string[];
   phones: string[];
   birthday: Birthday | null;
