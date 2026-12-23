@@ -1,5 +1,5 @@
-import { COLORS, type Recurrence } from "@gmt/core";
-import { integer, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
+import { COLORS, type Birthday, type Recurrence, type Synced } from "@gmt/core";
+import { integer, sqliteTable, text, index, primaryKey } from "drizzle-orm/sqlite-core";
 
 export const tasks = sqliteTable(
   "tasks",
@@ -63,6 +63,8 @@ export const apiTokens = sqliteTable("api_tokens", {
   hash: text("hash").notNull().unique(),
   createdAt: text("created_at").notNull(),
   lastUsedAt: text("last_used_at"),
+  /** May this connection read and change people? Off until the user turns it on. */
+  people: integer("people", { mode: "boolean" }).notNull().default(false),
 });
 
 export const oauthClients = sqliteTable("oauth_clients", {
@@ -91,6 +93,7 @@ export const oauthGrants = sqliteTable("oauth_grants", {
   refreshExpiresAt: text("refresh_expires_at").notNull(),
   createdAt: text("created_at").notNull(),
   lastUsedAt: text("last_used_at"),
+  people: integer("people", { mode: "boolean" }).notNull().default(false),
 });
 
 export const projects = sqliteTable("projects", {
@@ -99,3 +102,73 @@ export const projects = sqliteTable("projects", {
   color: text("color", { enum: COLORS }),
   createdAt: text("created_at").notNull(),
 });
+
+export const people = sqliteTable("people", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  nickname: text("nickname").notNull().default(""),
+  photo: text("photo"),
+  emails: text("emails", { mode: "json" }).$type<string[]>().notNull(),
+  phones: text("phones", { mode: "json" }).$type<string[]>().notNull(),
+  birthday: text("birthday", { mode: "json" }).$type<Birthday>(),
+  city: text("city").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const circles = sqliteTable("circles", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  color: text("color", { enum: COLORS }),
+  description: text("description").notNull().default(""),
+  places: text("places", { mode: "json" }).$type<string[]>().notNull(),
+});
+
+export const circleMembers = sqliteTable(
+  "circle_members",
+  {
+    circleId: text("circle_id").notNull(),
+    personId: text("person_id").notNull(),
+    role: text("role").notNull().default(""),
+  },
+  (t) => [primaryKey({ columns: [t.circleId, t.personId] })],
+);
+
+export const relationships = sqliteTable("relationships", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull(),
+  relatedId: text("related_id").notNull(),
+  type: text("type").notNull(),
+});
+
+/** The one Google account whose calendar is synced. The refresh token is encrypted. */
+export const googleSync = sqliteTable("google_sync", {
+  id: text("id").primaryKey(),
+  refreshToken: text("refresh_token").notNull(),
+  calendarId: text("calendar_id").notNull().default("primary"),
+  direction: text("direction", { enum: ["off", "import", "export", "both"] }).notNull().default("off"),
+  birthdays: integer("birthdays", { mode: "boolean" }).notNull().default(true),
+  syncToken: text("sync_token"),
+  lastSyncAt: text("last_sync_at"),
+  lastReport: text("last_report"),
+  lockedUntil: text("locked_until"),
+});
+
+/** Which event stands for which task or birthday, and what both looked like when last equal. */
+export const googleLinks = sqliteTable(
+  "google_links",
+  {
+    calendarId: text("calendar_id").notNull(),
+    /** A task id, or `birthday:personId`. */
+    key: text("key").notNull(),
+    eventId: text("event_id").notNull(),
+    /** Who created the pair: it decides what a one-way sync may delete. */
+    owner: text("owner", { enum: ["gmt", "google"] }).notNull(),
+    snapshot: text("snapshot", { mode: "json" }).$type<Synced | Record<string, unknown>>(),
+    /** For an edited day of a Google series: the series event and the day it replaces. */
+    seriesEventId: text("series_event_id"),
+    day: text("day"),
+  },
+  (t) => [primaryKey({ columns: [t.calendarId, t.key] }), index("google_links_event_idx").on(t.calendarId, t.eventId)],
+);

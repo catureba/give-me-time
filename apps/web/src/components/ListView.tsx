@@ -1,21 +1,23 @@
 "use client";
 
-import { addDays, coversDay, formatMinute, viewTasks } from "@gmt/core";
+import { addDays, birthdaysBetween, coversDay, formatMinute, viewTasks } from "@gmt/core";
 import { Badges } from "./badges";
+import { Birthdays } from "./Birthdays";
 import { tint } from "./colors";
 import { dayLabel, type ViewProps } from "./types";
 
 const DAYS = 60;
 
-export function ListView({ tasks, all, projects, now, actions }: ViewProps) {
+export function ListView({ tasks, all, projects, people, now, actions }: ViewProps) {
   const last = addDays(now.date, DAYS - 1);
   const shown = viewTasks(tasks, now.date, last);
+  const birthdays = new Set(birthdaysBetween(people, now.date, last).map((b) => b.date));
   const days = Array.from({ length: DAYS }, (_, i) => addDays(now.date, i))
     .map((date) => ({
       date,
       list: shown.filter((t) => coversDay(t, date)).sort((a, b) => (a.startMin ?? -1) - (b.startMin ?? -1)),
     }))
-    .filter((d) => d.list.length);
+    .filter((d) => d.list.length || birthdays.has(d.date));
 
   if (!days.length) return <p className="text-sm text-zinc-500">Nada marcado nos próximos {DAYS} dias.</p>;
   return (
@@ -23,6 +25,9 @@ export function ListView({ tasks, all, projects, now, actions }: ViewProps) {
       {days.map(({ date, list }) => (
         <section key={date}>
           <h3 className="mb-1 text-sm font-semibold">{dayLabel(date, { weekday: "long", day: "numeric", month: "long" })}</h3>
+          <div className="mb-1 space-y-1">
+            <Birthdays people={people} date={date} />
+          </div>
           <ul className="space-y-1">
             {list.map((t) => (
               <li key={t.id}>

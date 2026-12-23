@@ -1,6 +1,7 @@
 "use client";
 
 import { addDays, coversDay, daysBetween, formatMinute, viewTasks } from "@gmt/core";
+import { Birthdays } from "./Birthdays";
 import { tint } from "./colors";
 import { DRAG_TYPE, dayLabel, type ViewProps } from "./types";
 
@@ -10,7 +11,7 @@ export const monthGrid = (month: string) => {
   return Array.from({ length: 42 }, (_, i) => addDays(start, i));
 };
 
-export function Month({ month, tasks, now, actions, onDay }: ViewProps & { month: string; onDay: (date: string) => void }) {
+export function Month({ month, tasks, people, now, actions, onDay }: ViewProps & { month: string; onDay: (date: string) => void }) {
   const days = monthGrid(month);
   const shown = viewTasks(tasks, days[0], days.at(-1)!);
   return (
@@ -45,6 +46,7 @@ export function Month({ month, tasks, now, actions, onDay }: ViewProps & { month
                   +
                 </button>
               </div>
+              <Birthdays people={people} date={date} />
               {list.slice(0, 3).map((t) => (
                 <button
                   key={t.id}

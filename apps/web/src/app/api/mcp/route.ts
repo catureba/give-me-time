@@ -4,17 +4,21 @@ import { verifyAccessToken } from "@/server/oauth";
 import { verifyToken } from "@/server/tokens";
 import { publicUrl } from "@/server/url";
 
-const handler = createMcpHandler(() => buildServer());
+// The handler builds a server per request, so each one gets only what its connection may do.
+const handlers = {
+  people: createMcpHandler(() => buildServer({ people: true })),
+  tasks: createMcpHandler(() => buildServer({ people: false })),
+};
 
 // Only an OAuth access token or a personal token opens this door: the browser session
 // and AUTH_DISABLED do not apply.
 async function serve(request: Request) {
   const [scheme, token] = (request.headers.get("authorization") ?? "").split(" ");
-  const valid =
-    scheme?.toLowerCase() === "bearer" &&
-    !!token &&
-    ((await verifyAccessToken(token)) || (await verifyToken(token)));
-  if (!valid) {
+  const access =
+    scheme?.toLowerCase() === "bearer" && token
+      ? ((await verifyAccessToken(token)) ?? (await verifyToken(token)))
+      : null;
+  if (!access) {
     // The metadata address is how Claude and ChatGPT discover where to sign in.
     const metadata = `${publicUrl(request.headers)}/.well-known/oauth-protected-resource/api/mcp`;
     return Response.json(
@@ -22,7 +26,7 @@ async function serve(request: Request) {
       { status: 401, headers: { "WWW-Authenticate": `Bearer resource_metadata="${metadata}"` } },
     );
   }
-  return handler.fetch(request);
+  return handlers[access.people ? "people" : "tasks"].fetch(request);
 }
 
 export { serve as GET, serve as POST, serve as DELETE };

@@ -191,8 +191,13 @@ export async function verifyAccessToken(token: string) {
     .update(oauthGrants)
     .set({ lastUsedAt: now })
     .where(and(eq(oauthGrants.accessHash, sha256(token)), gt(oauthGrants.accessExpiresAt, now)))
-    .returning({ id: oauthGrants.id });
-  return rows.length === 1;
+    .returning({ people: oauthGrants.people });
+  return rows[0] ?? null;
+}
+
+export async function setGrantPeople(id: string, people: boolean) {
+  const db = await getDb();
+  await db.update(oauthGrants).set({ people }).where(eq(oauthGrants.id, id));
 }
 
 export async function listGrants() {
@@ -203,6 +208,7 @@ export async function listGrants() {
       name: oauthGrants.name,
       createdAt: oauthGrants.createdAt,
       lastUsedAt: oauthGrants.lastUsedAt,
+      people: oauthGrants.people,
     })
     .from(oauthGrants)
     .orderBy(desc(oauthGrants.createdAt));

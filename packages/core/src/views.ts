@@ -35,6 +35,10 @@ export function viewTasks(tasks: Task[], from: string, to: string): Task[] {
 export const coversDay = (t: Task, day: string) =>
   t.date !== null && t.date <= day && (t.endDate ?? t.date) >= day;
 
+/** A pending task left behind. Events imported from a calendar just happen; they are not owed. */
+export const isOverdue = (t: Task, today: string) =>
+  t.status === "pending" && !t.recurrence && t.origin !== "google" && t.date !== null && (t.endDate ?? t.date) < today;
+
 const open = (t: Task) => t.status === "pending" && !t.trashedAt;
 
 /** Waiting for another task to be finished. */

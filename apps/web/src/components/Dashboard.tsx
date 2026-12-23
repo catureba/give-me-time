@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { addDays, zonedNow, type Task, type ZonedNow } from "@gmt/core";
+import { addDays, isOverdue, zonedNow, type Person, type Task, type ZonedNow } from "@gmt/core";
 import { Agenda } from "./Agenda";
 import { request } from "./api";
 import { Board } from "./Board";
@@ -40,7 +40,7 @@ const addMonths = (date: string, n: number) => {
 
 export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
   const [view, setView] = useState<View>("today");
-  const [data, setData] = useState<{ tasks: Task[]; stats: Stats; projects: Project[]; trash: Task[] } | null>(null);
+  const [data, setData] = useState<{ tasks: Task[]; stats: Stats; projects: Project[]; trash: Task[]; people: Person[] } | null>(null);
   const [now, setNow] = useState<ZonedNow | null>(null);
   const [offset, setOffset] = useState(0);
   const [panel, setPanel] = useState<{ id: string | null; prefill?: Partial<Task> } | null>(null);
@@ -51,13 +51,14 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
-    const [tasks, stats, projects, trash] = await Promise.all([
+    const [tasks, stats, projects, trash, { people }] = await Promise.all([
       request<Task[]>("/api/tasks"),
       request<Stats>("/api/stats"),
       request<Project[]>("/api/projects"),
       request<Task[]>("/api/tasks?trash=1"),
+      request<{ people: Person[] }>("/api/people"),
     ]);
-    setData({ tasks, stats, projects, trash });
+    setData({ tasks, stats, projects, trash, people });
     setNow(zonedNow(timeZone()));
   }, []);
 
@@ -92,7 +93,7 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
   if (!data || !now) {
     return <p className="p-8 text-sm text-zinc-500">{error || "Carregando…"}</p>;
   }
-  const { tasks: all, stats, projects, trash } = data;
+  const { tasks: all, stats, projects, trash, people } = data;
 
   const run = async (work: Promise<unknown>) => {
     try {
@@ -125,10 +126,10 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
       (!label || t.labels.includes(label)),
   );
   const labels = [...new Set(all.flatMap((t) => t.labels))].sort();
-  const props: ViewProps = { tasks, all, projects, now, actions };
+  const props: ViewProps = { tasks, all, projects, people, now, actions };
 
   const progress = ((stats.xp - stats.levelStart) / (stats.nextLevel - stats.levelStart)) * 100;
-  const overdue = tasks.filter((t) => !t.recurrence && t.date && (t.endDate ?? t.date) < now.date && t.status === "pending");
+  const overdue = tasks.filter((t) => isOverdue(t, now.date));
   const day = addDays(now.date, view === "week" ? offset * 7 : view === "today" ? offset : 0);
   const month = addMonths(now.date, offset);
   // Weeks start on Monday.
@@ -157,6 +158,8 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
             </div>
           </div>
           <ThemeSelect />
+          <Link href="/people" className="btn">Pessoas</Link>
+          <Link href="/sync" className="btn">Google Agenda</Link>
           <Link href="/settings" className="btn">Conectar IA</Link>
           {signOut && (
             <form action={signOut}>

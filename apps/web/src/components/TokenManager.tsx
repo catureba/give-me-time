@@ -8,11 +8,12 @@ interface Token {
   name: string;
   createdAt: string;
   lastUsedAt: string | null;
+  people: boolean;
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR");
 
-function Rows({ items, onRevoke }: { items: Token[]; onRevoke: (item: Token) => void }) {
+function Rows({ items, onRevoke, onPeople }: { items: Token[]; onRevoke: (item: Token) => void; onPeople: (item: Token, people: boolean) => void }) {
   return (
     <ul className="space-y-2 text-sm">
       {items.map((t) => (
@@ -22,6 +23,10 @@ function Rows({ items, onRevoke }: { items: Token[]; onRevoke: (item: Token) => 
             <span className="block text-xs text-zinc-500">
               Criado em {when(t.createdAt)} · {t.lastUsedAt ? `usado em ${when(t.lastUsedAt)}` : "nunca usado"}
             </span>
+            <label className="mt-1 flex items-center gap-2 text-xs">
+              <input type="checkbox" className="!w-auto" checked={t.people} onChange={(e) => onPeople(t, e.target.checked)} />
+              Acessar pessoas e círculos
+            </label>
           </span>
           <button className="btn text-red-600" onClick={() => onRevoke(t)}>
             Revogar
@@ -48,23 +53,27 @@ function useAccess(endpoint: string) {
     await request(`${endpoint}/${item.id}`, "DELETE").catch((e: Error) => setError(e.message));
     await load();
   };
-  return { items, error, setError, load, revoke };
+  const setPeople = async (item: Token, people: boolean) => {
+    await request(`${endpoint}/${item.id}`, "PATCH", { people }).catch((e: Error) => setError(e.message));
+    await load();
+  };
+  return { items, error, setError, load, revoke, setPeople };
 }
 
 /** Anything with access to the tasks, with a button to cut it off. */
 export function AccessList({ endpoint, empty }: { endpoint: string; empty: string }) {
-  const { items, error, revoke } = useAccess(endpoint);
+  const { items, error, revoke, setPeople } = useAccess(endpoint);
   return (
     <>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {items?.length === 0 && <p className="text-sm text-zinc-500">{empty}</p>}
-      <Rows items={items ?? []} onRevoke={revoke} />
+      <Rows items={items ?? []} onRevoke={revoke} onPeople={setPeople} />
     </>
   );
 }
 
 export function TokenManager({ url }: { url: string }) {
-  const { items, error, setError, load, revoke } = useAccess("/api/tokens");
+  const { items, error, setError, load, revoke, setPeople } = useAccess("/api/tokens");
   const [name, setName] = useState("");
   const [created, setCreated] = useState("");
 
@@ -97,7 +106,7 @@ export function TokenManager({ url }: { url: string }) {
           </pre>
         </div>
       )}
-      <Rows items={items ?? []} onRevoke={revoke} />
+      <Rows items={items ?? []} onRevoke={revoke} onPeople={setPeople} />
     </div>
   );
 }

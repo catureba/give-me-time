@@ -1,6 +1,6 @@
 # Give Me Time
 
-Organizador pessoal de tarefas: caixa de notas, agenda e encaixe de tarefas flexíveis nos intervalos livres, com acesso para IA por MCP.
+Organizador pessoal de tarefas: caixa de notas, agenda e encaixe de tarefas flexíveis nos intervalos livres, pessoas e círculos sociais, sincronização com o Google Agenda e acesso para IA por MCP.
 
 ## Estrutura
 
@@ -26,6 +26,29 @@ Outros comandos: `npm test`, `npm run typecheck`, `npm run build`. Depois de mud
 1. No Google Cloud Console, crie um cliente OAuth do tipo "Aplicativo da Web".
 2. URI de redirecionamento: `http://localhost:3000/api/auth/callback/google`.
 3. Preencha as variáveis do Google no `.env.local`, informe seu e-mail em `ALLOWED_EMAILS` e remova `AUTH_DISABLED`.
+
+## Pessoas e círculos
+
+Em **Pessoas** ficam nome, foto, e-mails, telefones, aniversário, cidade, anotações, círculos (com os lugares onde se encontram) e relações. Os aniversários aparecem na agenda direto do cadastro, sem virar tarefa. Quem nasceu em 29/02 aparece em 28/02 nos anos comuns.
+
+Uma IA só enxerga essas informações depois que você marca **Acessar pessoas e círculos** na conexão dela, em **Conectar IA**.
+
+## Google Agenda
+
+Usa o mesmo cliente OAuth do login:
+
+1. Ative a **Google Calendar API** no Google Cloud Console.
+2. Adicione o URI de redirecionamento `https://seu-dominio/api/google/callback` (local: `http://localhost:3000/api/google/callback`).
+3. Publique a tela de consentimento. Em "Teste", o Google encerra o acesso a cada 7 dias.
+4. No app, abra **Google Agenda**, conecte e escolha a agenda e o sentido: Google → app, app → Google ou os dois.
+
+O servidor sincroniza a cada 5 minutos e há o botão **Sincronizar agora**. Limites:
+
+- A primeira leitura traz eventos de hoje em diante; o envio inclui tarefas de até 30 dias atrás.
+- Tarefas sem data não são enviadas.
+- Evento que passa da meia-noite aparece no app cortado às 24:00; o horário no Google só muda se você mudar o horário no app.
+- Repetições que o app não representa são ignoradas e listadas na tela.
+- Se o mesmo item mudar nos dois lados, vence a mudança mais recente.
 
 ## Deploy no Dokploy
 
@@ -53,7 +76,7 @@ O banco e as imagens ficam no volume `data`. Faça backup dele.
 - **Visões:** dia, semana, mês, programação, caixa (notas), quadro, tabela e lixeira.
 - **Organização:** projetos, etiquetas, cores, fixar, lista de verificação, subtarefas, dependências, busca e arquivo.
 
-Ainda não há: lembrete com o app fechado, convidados, sincronização com o Google Agenda, evento com horário que passa da meia-noite, fuso por evento, campos personalizados e páginas aninhadas.
+Ainda não há: lembrete com o app fechado, convidados, evento com horário que passa da meia-noite, fuso por evento, campos personalizados e páginas aninhadas.
 
 ## CI/CD e troca sem downtime
 
@@ -67,10 +90,10 @@ Como as duas versões dividem o banco durante a troca, uma migração não pode 
 
 ## Conectar uma IA (MCP)
 
-O endereço é `https://seu-dominio/api/mcp`. A IA conectada lista, busca, cria, edita, inicia, conclui, arquiva e exclui tarefas, vê e anexa imagens, consulta agenda, histórico e progresso. Ela não gerencia tokens nem conexões. A IA abre uma página do app, você entra com Google e clica em **Permitir**. O passo a passo para Claude, ChatGPT e Claude Code está em **Conectar IA**, dentro do app, onde também dá para revogar cada conexão.
+O endereço é `https://seu-dominio/api/mcp`. A IA conectada lista, busca, cria, edita, inicia, conclui, arquiva e exclui tarefas, vê e anexa imagens, consulta agenda, histórico e progresso. Com a permissão de pessoas, também cadastra, relaciona e consulta pessoas, círculos e aniversariantes. Ela não gerencia tokens nem conexões. A IA abre uma página do app, você entra com Google e clica em **Permitir**. O passo a passo para Claude, ChatGPT e Claude Code está em **Conectar IA**, dentro do app, onde também dá para revogar cada conexão.
 
 Só são aceitos como retorno o claude.ai, o claude.com, o chatgpt.com e programas no próprio computador (`localhost`). Para programas sem navegador existe o token manual.
 
 ## Ainda não feito
 
-Tarefas recorrentes, Google Agenda, e-mail, conquistas, metas semanais, prévia rica de links e arrastar em telas de toque.
+E-mail, importação de contatos, conquistas, metas semanais, prévia rica de links e arrastar em telas de toque.

@@ -16,6 +16,7 @@ export default async function Settings() {
       <ConnectGuide url={url} />
       <section className="space-y-2">
         <h2 className="font-semibold">Conexões autorizadas</h2>
+        <p className="text-sm text-zinc-500">Cada conexão começa vendo só as tarefas. Marque “Acessar pessoas e círculos” para liberar.</p>
         <AccessList endpoint="/api/connections" empty="Nenhuma IA conectada ainda." />
       </section>
       <details>

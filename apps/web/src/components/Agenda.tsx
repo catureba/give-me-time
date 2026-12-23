@@ -12,13 +12,14 @@ import {
   type Task,
   type Window,
 } from "@gmt/core";
+import { Birthdays } from "./Birthdays";
 import { tint } from "./colors";
 import { DRAG_TYPE, dayLabel, type ViewProps } from "./types";
 
 const PX_PER_MIN = 0.9;
 const SNAP = 15;
 
-export function Agenda({ days, tasks, all, now, actions }: ViewProps & { days: string[] }) {
+export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & { days: string[] }) {
   const [picker, setPicker] = useState<{ date: string; window: Window } | null>(null);
   const today = useRef<HTMLDivElement>(null);
   const shown = viewTasks(tasks, days[0], days.at(-1)!).filter((t) => days.some((d) => coversDay(t, d)));
@@ -90,6 +91,7 @@ export function Agenda({ days, tasks, all, now, actions }: ViewProps & { days: s
                 {dayLabel(date, { weekday: "short", day: "2-digit", month: "2-digit" })}
               </h3>
               <div className="flex min-h-7 grow flex-col gap-0.5 px-1 pb-1">
+                <Birthdays people={people} date={date} />
                 {onDay.filter((t) => t.allDay).map((t) => (
                   <button
                     key={t.id}

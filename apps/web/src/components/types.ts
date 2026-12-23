@@ -1,4 +1,4 @@
-import type { Color, Task, ZonedNow } from "@gmt/core";
+import type { Color, Person, Task, ZonedNow } from "@gmt/core";
 import type { Scope } from "@/server/tasks";
 
 export type { Scope };
@@ -36,6 +36,8 @@ export interface ViewProps {
   /** Every task, for relations such as blockers and subtasks. */
   all: Task[];
   projects: Project[];
+  /** For birthdays, which are shown from the register and are not tasks. */
+  people: Person[];
   now: ZonedNow;
   actions: Actions;
 }

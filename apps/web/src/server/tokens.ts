@@ -25,6 +25,7 @@ export async function listTokens() {
       name: apiTokens.name,
       createdAt: apiTokens.createdAt,
       lastUsedAt: apiTokens.lastUsedAt,
+      people: apiTokens.people,
     })
     .from(apiTokens)
     .orderBy(desc(apiTokens.createdAt));
@@ -35,12 +36,18 @@ export async function revokeToken(id: string) {
   await db.delete(apiTokens).where(eq(apiTokens.id, id));
 }
 
+export async function setTokenPeople(id: string, people: boolean) {
+  const db = await getDb();
+  await db.update(apiTokens).set({ people }).where(eq(apiTokens.id, id));
+}
+
+/** What a token may do, or null when it is not valid. */
 export async function verifyToken(token: string) {
   const db = await getDb();
   const rows = await db
     .update(apiTokens)
     .set({ lastUsedAt: new Date().toISOString() })
     .where(eq(apiTokens.hash, sha256(token)))
-    .returning({ id: apiTokens.id });
-  return rows.length === 1;
+    .returning({ people: apiTokens.people });
+  return rows[0] ?? null;
 }

@@ -5,3 +5,5 @@ export * from "./gamification";
 export * from "./date";
 export * from "./recurrence";
 export * from "./views";
+export * from "./people";
+export * from "./gcal";
