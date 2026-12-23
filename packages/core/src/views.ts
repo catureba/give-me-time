@@ -42,3 +42,29 @@ export const isBlocked = (task: Task, all: Task[]) =>
   task.blockedBy.some((id) => all.some((t) => t.id === id && open(t)));
 
 export const subtasksOf = (task: Task, all: Task[]) => all.filter((t) => t.parentId === task.id && !t.trashedAt);
+
+/**
+ * Places timed blocks side by side. Only blocks that actually overlap share the
+ * width: each run of overlapping blocks gets its own number of lanes.
+ */
+export function layoutBlocks(list: Task[]) {
+  const placed: { task: Task; lane: number; lanes: number }[] = [];
+  let group: typeof placed = [];
+  let ends: number[] = [];
+  const close = () => {
+    for (const block of group) block.lanes = ends.length;
+    group = [];
+    ends = [];
+  };
+  for (const task of [...list].sort((a, b) => a.startMin! - b.startMin!)) {
+    if (ends.every((end) => end <= task.startMin!)) close();
+    let lane = ends.findIndex((end) => end <= task.startMin!);
+    if (lane === -1) lane = ends.length;
+    ends[lane] = task.endMin!;
+    const block = { task, lane, lanes: 1 };
+    group.push(block);
+    placed.push(block);
+  }
+  close();
+  return placed;
+}

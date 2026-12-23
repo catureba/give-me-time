@@ -6,6 +6,7 @@ import {
   coversDay,
   formatMinute,
   freeWindows,
+  layoutBlocks,
   rankForWindow,
   viewTasks,
   type Task,
@@ -16,20 +17,6 @@ import { DRAG_TYPE, dayLabel, type ViewProps } from "./types";
 
 const PX_PER_MIN = 0.9;
 const SNAP = 15;
-
-/** Puts overlapping blocks side by side. */
-function layout(list: Task[]) {
-  const lanes: number[] = [];
-  const placed = [...list]
-    .sort((a, b) => a.startMin! - b.startMin!)
-    .map((task) => {
-      let lane = lanes.findIndex((end) => end <= task.startMin!);
-      if (lane === -1) lane = lanes.length;
-      lanes[lane] = task.endMin!;
-      return { task, lane };
-    });
-  return { placed, lanes: Math.max(1, lanes.length) };
-}
 
 export function Agenda({ days, tasks, all, now, actions }: ViewProps & { days: string[] }) {
   const [picker, setPicker] = useState<{ date: string; window: Window } | null>(null);
@@ -72,7 +59,7 @@ export function Agenda({ days, tasks, all, now, actions }: ViewProps & { days: s
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
       <div className={`flex items-stretch ${days.length > 1 ? "min-w-[56rem]" : ""}`}>
-        <div className="flex w-14 shrink-0 flex-col justify-end">
+        <div className="sticky left-0 z-[5] flex w-14 shrink-0 flex-col justify-end bg-white dark:bg-zinc-900">
           <div className="relative" style={{ height: y(bottom) + 12 }}>
             {hours.map((h) => (
               <span key={h} className="absolute right-2 -translate-y-1/2 text-[11px] text-zinc-500" style={{ top: y(h) }}>
@@ -84,7 +71,7 @@ export function Agenda({ days, tasks, all, now, actions }: ViewProps & { days: s
         {days.map((date) => {
           const onDay = shown.filter((t) => coversDay(t, date));
           const fixed = onDay.filter((t) => t.startMin !== null);
-          const { placed, lanes } = layout(fixed);
+          const placed = layoutBlocks(fixed);
           const windows =
             date < now.date
               ? []
@@ -135,7 +122,7 @@ export function Agenda({ days, tasks, all, now, actions }: ViewProps & { days: s
                     Livre {formatMinute(w.startMin)}–{formatMinute(w.endMin)}
                   </button>
                 ))}
-                {placed.map(({ task, lane }) => (
+                {placed.map(({ task, lane, lanes }) => (
                   <button
                     key={task.id}
                     draggable={task.status === "pending"}

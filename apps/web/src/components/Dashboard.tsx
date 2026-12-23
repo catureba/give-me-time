@@ -13,6 +13,7 @@ import { NextTask } from "./NextTask";
 import { Projects } from "./Projects";
 import { Table } from "./Table";
 import { TaskPanel } from "./TaskPanel";
+import { ThemeSelect } from "./ThemeSelect";
 import { Trash } from "./Trash";
 import { dayLabel, type Actions, type Project, type Stats, type ViewProps } from "./types";
 import { useReminders } from "./useReminders";
@@ -155,6 +156,7 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
               <div className="h-2 rounded-full bg-violet-600" style={{ width: `${progress}%` }} />
             </div>
           </div>
+          <ThemeSelect />
           <Link href="/settings" className="btn">Conectar IA</Link>
           {signOut && (
             <form action={signOut}>
