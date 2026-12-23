@@ -31,6 +31,10 @@ Outros comandos: `npm test`, `npm run typecheck`, `npm run build`. Depois de mud
 
 Em **Pessoas** ficam nome, foto de perfil (recortada em 1000x1000), outras fotos (escolhendo, colando ou arrastando; reduzidas para até 1600 px em WebP), e-mails, telefones, aniversário, cidade, anotações, círculos (com os lugares onde se encontram) e relações. Os aniversários aparecem na agenda direto do cadastro, sem virar tarefa. Quem nasceu em 29/02 aparece em 28/02 nos anos comuns.
 
+Pela IA dá para organizar em lote: importar uma lista (com prévia e aviso de duplicados), colocar várias pessoas num círculo, ver quem está sem círculo, responder pares que provavelmente se conhecem e juntar cadastros repetidos. Estar no mesmo círculo só gera a sugestão; a relação é gravada quando você confirma.
+
+Na tela **Pessoas**, o botão **Conectar** abre o jogo: "Se conhecem?" pergunta um par por vez e "Quem é daqui?" coloca várias pessoas num círculo. A meta é de 10 respostas por dia, e cada uma vale 2 XP.
+
 Uma IA só enxerga essas informações depois que você marca **Acessar pessoas e círculos** na conexão dela, em **Conectar IA**.
 
 ## Google Agenda

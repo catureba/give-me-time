@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql, ne } from "drizzle-orm";
 import {
   addDays,
   createTaskSchema,
@@ -24,7 +24,7 @@ import {
 import { TIME_ZONE } from "./config";
 import { getDb } from "./db";
 import { UserError } from "./errors";
-import { completions, history, projects, tasks } from "./schema";
+import { completions, history, projects, tasks, connectionAnswers } from "./schema";
 
 export { UserError };
 
@@ -346,14 +346,21 @@ export async function restoreTask(id: string) {
   return save({ ...row, trashedAt: null, updatedAt: now() }, "restaurada");
 }
 
+const XP_PER_ANSWER = 2;
+
 export async function getStats() {
   const db = await getDb();
   const [{ total }] = await db
     .select({ total: sql<number>`coalesce(sum(${completions.xp}), 0)` })
     .from(completions);
   const days = await db.selectDistinct({ date: completions.date }).from(completions);
+  // Organizing people counts too: pairs answered in the connection game.
+  const [{ answers }] = await db
+    .select({ answers: sql<number>`count(*)` })
+    .from(connectionAnswers)
+    .where(ne(connectionAnswers.answer, "skip"));
   return {
-    ...levelFor(total),
+    ...levelFor(total + XP_PER_ANSWER * answers),
     streak: streak(
       days.map((d) => d.date),
       zonedNow(TIME_ZONE).date,

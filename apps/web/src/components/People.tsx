@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type ClipboardEvent, type FormEvent } from "react";
 import { COLORS, MAX_PHOTOS, birthdaysBetween, zonedNow, addDays, type Circle, type Person, type Relationship, type Membership } from "@gmt/core";
 import { Cake, FileText, ImagePlus, Plus, Search, Trash2, UserRound, Users, UsersRound, Waypoints, X } from "lucide-react";
@@ -398,6 +399,9 @@ export function People({ initialId }: { initialId?: string }) {
             ))}
           </select>
         )}
+        <Link href="/people/connect" className="btn">
+          <Waypoints className="size-4" aria-hidden /> Conectar
+        </Link>
         <IconButton icon={UsersRound} label="Gerenciar círculos" onClick={() => setManaging(true)} />
         <button className="btn-primary" onClick={() => setOpen("new")}>
           <Plus className="size-4" aria-hidden /> Nova pessoa

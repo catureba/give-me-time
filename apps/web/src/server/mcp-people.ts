@@ -93,7 +93,8 @@ export function registerPeopleTools(server: McpServer, reply: Reply) {
     return out;
   };
 
-  const toPerson = async (input: Partial<z.infer<z.ZodObject<typeof personInput>>>) => {
+  /** The person's own fields, under the names the service uses. */
+  const toFields = (input: Partial<z.infer<z.ZodObject<typeof personInput>>>) => {
     const b = input.aniversario;
     const [day, month, year] = b?.split("/").map(Number) ?? [];
     const out = {
@@ -104,10 +105,14 @@ export function registerPeopleTools(server: McpServer, reply: Reply) {
       birthday: b === undefined ? undefined : b && { day, month, year: year ?? null },
       city: input.cidade,
       notes: input.anotacoes,
-      circles: input.circulos && (await toCircles(input.circulos)),
     };
     return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
   };
+
+  const toPerson = async (input: Partial<z.infer<z.ZodObject<typeof personInput>>>) => ({
+    ...toFields(input),
+    ...(input.circulos && { circles: await toCircles(input.circulos) }),
+  });
 
   const shown = async (personId: string) => (await reader()).show(await service.getPerson(personId));
 
@@ -150,7 +155,7 @@ export function registerPeopleTools(server: McpServer, reply: Reply) {
   server.registerTool(
     "salvar_pessoa",
     {
-      description: "Cadastra uma pessoa (sem id) ou altera só os campos enviados (com id)",
+      description: "Cadastra uma pessoa (sem id) ou altera só os campos enviados (com id). Para várias de uma vez, use importar_pessoas",
       inputSchema: z.object({ id: z.string().optional(), ...z.object(personInput).partial().shape }),
     },
     ({ id, ...input }) =>
@@ -279,6 +284,173 @@ export function registerPeopleTools(server: McpServer, reply: Reply) {
       annotations: destructive,
     },
     ({ relacao_id }) => reply(async () => (await service.unrelate(relacao_id), { excluida: relacao_id })),
+  );
+
+  const brief = (p: Pick<Person, "id" | "name">) => ({ id: p.id, nome: p.name });
+
+  server.registerTool(
+    "importar_pessoas",
+    {
+      description:
+        "Cadastra várias pessoas de uma vez (lista colada, contatos, planilha). Primeiro chame só com a lista: volta uma prévia sem gravar, com os possíveis duplicados. Mostre ao usuário e, depois que ele confirmar, repita com simular=false. Linhas são numeradas a partir de 1.",
+      inputSchema: z.object({
+        pessoas: z.array(z.object({ ...z.object(personInput).partial().shape, nome: personInput.nome })).min(1).max(500),
+        circulo: z.string().max(60).optional().describe("Círculo para todas as pessoas da lista"),
+        simular: z.boolean().default(true),
+        criar_mesmo_assim: z
+          .array(z.number().int().min(1))
+          .optional()
+          .describe("Linhas apontadas como duplicadas que são outra pessoa"),
+      }),
+    },
+    ({ pessoas, circulo, simular, criar_mesmo_assim }) =>
+      reply(async () => {
+        const lines = pessoas.map((p) => ({
+          person: toFields(p),
+          circles: [...(p.circulos ?? []), ...(circulo ? [{ nome: circulo }] : [])].map((c) => ({
+            name: c.nome,
+            role: "papel" in c ? c.papel : undefined,
+          })),
+        }));
+        const out = await service.importPeople(lines, { dryRun: simular, force: criar_mesmo_assim });
+        return {
+          gravado: out.written,
+          [out.written ? "cadastradas" : "a_cadastrar"]: out.create.map((p) => ({ linha: p.line, id: p.id, nome: p.name })),
+          circulos_novos: out.newCircles,
+          duplicadas: out.duplicates.map((d) => ({
+            linha: d.line,
+            nome: d.name,
+            motivo: `mesmo ${d.reason}`,
+            parecida_com: { id: d.existingId, nome: d.existingName },
+          })),
+          erros: out.errors.map((e) => ({ linha: e.line, erro: e.message })),
+          aviso: out.errors.length ? "Nada foi gravado: corrija as linhas com erro." : undefined,
+        };
+      }),
+  );
+
+  server.registerTool(
+    "colocar_no_circulo",
+    {
+      description:
+        "Adiciona várias pessoas a um círculo (criado se não existir) sem mexer nos outros círculos delas. Prefira isto a salvar_pessoa para mudar círculos.",
+      inputSchema: z.object({
+        circulo: z.string().max(60),
+        pessoas_ids: z.array(z.string()).min(1).max(500),
+        papel: z.string().max(60).optional(),
+      }),
+    },
+    ({ circulo, pessoas_ids, papel }) =>
+      reply(async () => {
+        const out = await service.addToCircle(circulo, pessoas_ids, papel);
+        return { circulo: out.circle, adicionadas: out.added, ja_estavam: out.alreadyThere };
+      }),
+  );
+
+  server.registerTool(
+    "pessoas_sem_lugar",
+    {
+      description: "Quem ainda não está em nenhum círculo, para organizar",
+      inputSchema: z.object({ limite: z.number().int().min(1).max(200).default(50) }),
+      annotations: readOnly,
+    },
+    ({ limite }) =>
+      reply(async () => {
+        const d = await reader();
+        const loose = d.people.filter((p) => !d.circlesOf(p.id).length);
+        return {
+          total: loose.length,
+          pessoas: loose.slice(0, limite).map((p) => ({ ...brief(p), apelido: p.nickname || undefined, cidade: p.city || undefined })),
+        };
+      }),
+  );
+
+  server.registerTool(
+    "sugerir_conexoes",
+    {
+      description:
+        "Pares que provavelmente se conhecem (mesmo círculo, sobrenome ou relação em comum) e ainda não têm relação. São palpites: pergunte ao usuário, poucos por vez, e grave com responder_conexoes.",
+      inputSchema: z.object({
+        circulo: z.string().optional().describe("Só pares de dentro deste círculo"),
+        limite: z.number().int().min(1).max(50).default(10),
+      }),
+      annotations: readOnly,
+    },
+    ({ circulo, limite }) =>
+      reply(async () => {
+        const all = await service.suggestions(circulo);
+        return {
+          total: all.length,
+          pares: all.slice(0, limite).map((s) => ({ pessoa_a: brief(s.a), pessoa_b: brief(s.b), motivos: s.reasons })),
+        };
+      }),
+  );
+
+  server.registerTool(
+    "responder_conexoes",
+    {
+      description:
+        'Grava o que o usuário respondeu sobre pares de pessoas. "relacionados" exige relacao e lê-se "A é <relacao> de B". "nao_se_conhecem" não é perguntado de novo; "pular" volta depois de 30 dias. Grave só o que o usuário afirmou.',
+      inputSchema: z.object({
+        respostas: z
+          .array(
+            z.object({
+              pessoa_a_id: z.string(),
+              pessoa_b_id: z.string(),
+              resposta: z.enum(["relacionados", "nao_se_conhecem", "pular"]),
+              relacao: z.string().max(60).optional(),
+            }),
+          )
+          .min(1)
+          .max(200),
+      }),
+    },
+    ({ respostas }) =>
+      reply(async () => {
+        const kind = { relacionados: "related", nao_se_conhecem: "none", pular: "skip" } as const;
+        const saved = await service.answerConnections(
+          respostas.map((r) => {
+            if (r.resposta === "relacionados" && !r.relacao?.trim()) throw new UserError("Diga qual é a relação");
+            return { personId: r.pessoa_a_id, relatedId: r.pessoa_b_id, answer: kind[r.resposta], type: r.relacao };
+          }),
+        );
+        return { gravadas: saved };
+      }),
+  );
+
+  server.registerTool(
+    "mesclar_pessoas",
+    {
+      description:
+        "Junta dois cadastros da mesma pessoa: contatos, anotações, círculos e relações vão para manter_id e o outro é apagado. Chame primeiro com simular=true, mostre ao usuário e só grave depois que ele confirmar. Não é possível desfazer.",
+      inputSchema: z.object({ manter_id: z.string(), remover_id: z.string(), simular: z.boolean().default(true) }),
+      annotations: destructive,
+    },
+    ({ manter_id, remover_id, simular }) =>
+      reply(async () => {
+        const out = await service.mergePeople(manter_id, remover_id, { dryRun: simular });
+        const d = out.discarded as Partial<Person>;
+        return {
+          gravado: !simular,
+          resultado: {
+            ...brief(out.person),
+            apelido: out.person.nickname || undefined,
+            emails: out.person.emails,
+            telefones: out.person.phones,
+            aniversario: birthdayText(out.person.birthday),
+            cidade: out.person.city || undefined,
+            anotacoes: out.person.notes || undefined,
+          },
+          apagado: out.removed,
+          descartado: {
+            nome: d.name,
+            apelido: d.nickname,
+            cidade: d.city,
+            aniversario: birthdayText(d.birthday ?? null),
+            foto: d.photo ? true : undefined,
+          },
+        };
+      }),
   );
 
   server.registerTool(

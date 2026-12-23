@@ -143,6 +143,14 @@ export const relationships = sqliteTable("relationships", {
   type: text("type").notNull(),
 });
 
+/** What the user said about suggested pairs. Each answer but "skip" is worth XP. */
+export const connectionAnswers = sqliteTable("connection_answers", {
+  /** Both ids in a fixed order, from `pairKey`. */
+  pair: text("pair").primaryKey(),
+  answer: text("answer", { enum: ["related", "none", "skip"] }).notNull(),
+  at: text("at").notNull(),
+});
+
 /** The one Google account whose calendar is synced. The refresh token is encrypted. */
 export const googleSync = sqliteTable("google_sync", {
   id: text("id").primaryKey(),

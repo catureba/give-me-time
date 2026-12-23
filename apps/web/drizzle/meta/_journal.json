@@ -43,6 +43,13 @@
       "when": 1798038491431,
       "tag": "0005_deep_cobalt_man",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798038537957,
+      "tag": "0006_connection_answers",
+      "breakpoints": true
     }
   ]
 }
