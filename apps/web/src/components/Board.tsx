@@ -5,6 +5,8 @@ import { PRIORITY_LABEL, viewTasks, type Task } from "@gmt/core";
 import { Badges } from "./badges";
 import { cardTint } from "./colors";
 import { DRAG_TYPE, type Actions, type ViewProps } from "./types";
+import { Plus } from "lucide-react";
+import { Segmented } from "./ui";
 
 interface Column {
   key: string;
@@ -48,18 +50,19 @@ export function Board({ tasks, all, projects, now, actions }: ViewProps) {
 
   return (
     <div className="space-y-3">
-      <select className="!w-auto" aria-label="Agrupar" value={group} onChange={(e) => setGroup(e.target.value as keyof typeof GROUPS)}>
-        {Object.entries(GROUPS).map(([value, label]) => (
-          <option key={value} value={value}>{label}</option>
-        ))}
-      </select>
+      <Segmented
+        label="Agrupar"
+        value={group}
+        onChange={setGroup}
+        options={Object.entries(GROUPS).map(([value, label]) => ({ value: value as keyof typeof GROUPS, label }))}
+      />
       <div className="flex items-start gap-3 overflow-x-auto pb-2">
         {columns.map((column) => {
           const list = shown.filter(column.match);
           return (
             <section
               key={column.key}
-              className="w-72 shrink-0 space-y-2 rounded-xl bg-zinc-100 p-2 dark:bg-zinc-900/60"
+              className="w-72 shrink-0 space-y-2 rounded-2xl bg-zinc-100 p-2 dark:bg-zinc-900/60"
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 const task = shown.find((t) => t.id === e.dataTransfer.getData(DRAG_TYPE));
@@ -80,12 +83,12 @@ export function Board({ tasks, all, projects, now, actions }: ViewProps) {
                 </button>
               ))}
               <button
-                className="w-full rounded-lg px-2 py-1 text-left text-sm text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                className="btn-ghost w-full !justify-start"
                 onClick={() =>
                   actions.draft(group === "priority" ? { priority: Number(column.key) } : group === "project" && column.key !== "none" ? { projectId: column.key } : {})
                 }
               >
-                + Nova
+                <Plus className="size-4" aria-hidden /> Nova
               </button>
             </section>
           );

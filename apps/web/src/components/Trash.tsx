@@ -1,21 +1,26 @@
 "use client";
 
 import type { Task } from "@gmt/core";
+import { RotateCcw, Trash2 } from "lucide-react";
 import type { Actions } from "./types";
+import { Empty, IconButton, ask } from "./ui";
 
 export function Trash({ tasks, actions }: { tasks: Task[]; actions: Actions }) {
-  if (!tasks.length) return <p className="text-sm text-zinc-500">A lixeira está vazia.</p>;
+  if (!tasks.length) return <Empty icon={Trash2} title="A lixeira está vazia" text="Tarefas excluídas ficam aqui até você apagar de vez." />;
   return (
-    <ul className="max-w-2xl space-y-2">
+    <ul className="card max-w-3xl divide-y divide-zinc-200 dark:divide-zinc-800">
       {tasks.map((t) => (
-        <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800">
-          <span className="font-medium break-words">{t.title}</span>
-          <span className="flex gap-2">
-            <button className="btn" onClick={() => actions.restore(t.id)}>Restaurar</button>
-            <button className="btn text-red-600" onClick={() => confirm(`Apagar "${t.title}" para sempre?`) && actions.erase(t.id)}>
-              Apagar para sempre
-            </button>
-          </span>
+        <li key={t.id} className="flex items-center gap-2 px-4 py-2.5 text-sm">
+          <span className="min-w-0 flex-1 break-words">{t.title}</span>
+          <IconButton icon={RotateCcw} label={`Restaurar ${t.title}`} onClick={() => actions.restore(t.id)} />
+          <IconButton
+            icon={Trash2}
+            label={`Apagar ${t.title} para sempre`}
+            className="hover:!text-red-600"
+            onClick={async () => {
+              if (await ask({ title: "Apagar para sempre?", message: `"${t.title}" não poderá ser recuperada.`, confirm: "Apagar", danger: true })) actions.erase(t.id);
+            }}
+          />
         </li>
       ))}
     </ul>

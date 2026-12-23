@@ -1,40 +1,55 @@
-import { DIFFICULTY_LABEL, PRIORITY_LABEL, isBlocked, subtasksOf, type Task } from "@gmt/core";
+import { PRIORITY_LABEL, isBlocked, subtasksOf, type Task } from "@gmt/core";
+import { Ban, Clock, Flag, ListChecks, Network, Repeat } from "lucide-react";
 import { DOT } from "./colors";
 import type { Project } from "./types";
 
-const PRIORITY_COLOR: Record<number, string> = {
-  1: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
-  2: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  3: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  4: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
-};
+const icon = "size-3";
 
-const chip = "rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800";
-
+/** Only what changes a decision: ordinary priority and difficulty stay in the task itself. */
 export function Badges({ task, all = [], projects = [] }: { task: Task; all?: Task[]; projects?: Project[] }) {
   const project = projects.find((p) => p.id === task.projectId);
   const children = subtasksOf(task, all);
   const checked = task.checklist.filter((c) => c.done).length;
   return (
-    <span className="flex flex-wrap gap-1 text-[11px] font-medium">
-      <span className={`rounded px-1.5 py-0.5 ${PRIORITY_COLOR[task.priority]}`}>{PRIORITY_LABEL[task.priority]}</span>
-      <span className={chip}>{DIFFICULTY_LABEL[task.difficulty]}</span>
-      <span className={chip}>{task.estimateMin} min</span>
+    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-normal text-zinc-500">
+      {task.priority >= 3 && (
+        <span className={`flex items-center gap-1 ${task.priority === 4 ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
+          <Flag className={icon} aria-hidden />
+          {PRIORITY_LABEL[task.priority]}
+        </span>
+      )}
+      <span className="flex items-center gap-1">
+        <Clock className={icon} aria-hidden />
+        {task.estimateMin} min
+      </span>
       {project && (
-        <span className={`${chip} flex items-center gap-1`}>
-          <span className={`h-2 w-2 rounded-full ${DOT[project.color ?? "gray"]}`} />
+        <span className="flex items-center gap-1">
+          <span className={`size-2 rounded-full ${DOT[project.color ?? "gray"]}`} />
           {project.name}
         </span>
       )}
       {task.labels.map((l) => (
-        <span key={l} className={chip}>#{l}</span>
+        <span key={l}>#{l}</span>
       ))}
-      {task.checklist.length > 0 && <span className={chip}>☑ {checked}/{task.checklist.length}</span>}
-      {children.length > 0 && (
-        <span className={chip}>↳ {children.filter((c) => c.status === "done").length}/{children.length}</span>
+      {task.checklist.length > 0 && (
+        <span className="flex items-center gap-1" title="Lista de verificação">
+          <ListChecks className={icon} aria-hidden />
+          {checked}/{task.checklist.length}
+        </span>
       )}
-      {isBlocked(task, all) && <span className={chip}>⛔ Bloqueada</span>}
-      {(task.recurrence || task.occurrenceOf) && <span className={chip}>↻</span>}
+      {children.length > 0 && (
+        <span className="flex items-center gap-1" title="Subtarefas">
+          <Network className={icon} aria-hidden />
+          {children.filter((c) => c.status === "done").length}/{children.length}
+        </span>
+      )}
+      {isBlocked(task, all) && (
+        <span className="flex items-center gap-1">
+          <Ban className={icon} aria-hidden />
+          Bloqueada
+        </span>
+      )}
+      {(task.recurrence || task.occurrenceOf) && <Repeat className={icon} aria-label="Se repete" />}
     </span>
   );
 }

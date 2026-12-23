@@ -15,6 +15,7 @@ import {
 import { Birthdays } from "./Birthdays";
 import { tint } from "./colors";
 import { DRAG_TYPE, dayLabel, type ViewProps } from "./types";
+import { Modal } from "./ui";
 
 const PX_PER_MIN = 0.9;
 const SNAP = 15;
@@ -58,8 +59,8 @@ export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & {
   const fitting = picker ? rankForWindow(all, picker.window.endMin - picker.window.startMin) : [];
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-      <div className={`flex items-stretch ${days.length > 1 ? "min-w-[56rem]" : ""}`}>
+    <div className="card overflow-x-auto">
+      <div className={`flex items-stretch ${days.length > 1 ? "min-w-[44rem]" : ""}`}>
         <div className="sticky left-0 z-[5] flex w-14 shrink-0 flex-col justify-end bg-white dark:bg-zinc-900">
           <div className="relative" style={{ height: y(bottom) + 12 }}>
             {hours.map((h) => (
@@ -87,10 +88,10 @@ export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & {
               ref={date === now.date ? today : undefined}
               className="flex min-w-0 flex-1 flex-col border-l border-zinc-200 dark:border-zinc-800"
             >
-              <h3 className={`h-10 py-2 text-center text-sm font-medium ${date === now.date ? "text-violet-500" : ""}`}>
+              <h3 className={`h-10 py-2.5 text-center text-xs font-medium first-letter:uppercase ${date === now.date ? "text-violet-600 dark:text-violet-400" : "text-zinc-500"}`}>
                 {dayLabel(date, { weekday: "short", day: "2-digit", month: "2-digit" })}
               </h3>
-              <div className="flex min-h-7 grow flex-col gap-0.5 px-1 pb-1">
+              <div className="group/day flex min-h-7 grow flex-col gap-0.5 px-1 pb-1">
                 <Birthdays people={people} date={date} />
                 {onDay.filter((t) => t.allDay).map((t) => (
                   <button
@@ -102,7 +103,7 @@ export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & {
                   </button>
                 ))}
                 <button
-                  className="self-start px-1 text-[11px] text-zinc-500 hover:text-violet-500"
+                  className="self-start px-1 text-[11px] text-zinc-400 hover:text-violet-500 md:opacity-0 md:group-hover/day:opacity-100 md:focus-visible:opacity-100"
                   onClick={() => actions.draft({ date, allDay: true })}
                 >
                   + dia inteiro
@@ -115,7 +116,7 @@ export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & {
                 {windows.map((w) => (
                   <button
                     key={w.startMin}
-                    className="absolute inset-x-1 flex flex-col overflow-hidden rounded-lg border border-dashed border-emerald-400/70 px-2 pt-1 text-left text-[11px] text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                    className="absolute inset-x-1 flex flex-col overflow-hidden rounded-lg border border-dashed border-zinc-200 px-2 pt-1 text-left text-[11px] text-zinc-400 hover:border-violet-400 hover:bg-violet-500/5 hover:text-violet-600 dark:border-zinc-800"
                     style={{ top: y(w.startMin), height: (w.endMin - w.startMin) * PX_PER_MIN }}
                     onClick={() => setPicker({ date, window: w })}
                     onDragOver={(e) => e.preventDefault()}
@@ -156,38 +157,32 @@ export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & {
       </div>
 
       {picker && (
-        <div className="fixed inset-0 z-10 grid place-items-center bg-black/40 p-4" onClick={() => setPicker(null)}>
-          <div className="max-h-[70vh] w-full max-w-sm overflow-y-auto rounded-xl bg-white p-4 dark:bg-zinc-900" onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-2 font-semibold">
-              Livre entre {formatMinute(picker.window.startMin)} e {formatMinute(picker.window.endMin)}
-            </h3>
+        <Modal title={`Livre das ${formatMinute(picker.window.startMin)} às ${formatMinute(picker.window.endMin)}`} onClose={() => setPicker(null)}>
+          <button
+            className="btn-primary mb-4 w-full"
+            onClick={() => {
+              const startMin = Math.min(Math.ceil(picker.window.startMin / SNAP) * SNAP, picker.window.endMin - 5);
+              actions.draft({ date: picker.date, startMin, endMin: Math.min(startMin + 60, picker.window.endMin) });
+              setPicker(null);
+            }}
+          >
+            + Nova tarefa neste horário
+          </button>
+          {fitting.length > 0 && <p className="mb-2 text-xs font-medium text-zinc-500">Ou encaixe uma que já existe</p>}
+          {fitting.map((t) => (
             <button
-              className="btn-primary mb-3 w-full"
+              key={t.id}
+              className="btn mb-1.5 flex w-full !justify-between text-left !whitespace-normal"
               onClick={() => {
-                const startMin = Math.min(Math.ceil(picker.window.startMin / SNAP) * SNAP, picker.window.endMin - 5);
-                actions.draft({ date: picker.date, startMin, endMin: Math.min(startMin + 60, picker.window.endMin) });
+                schedule(t, picker.date, picker.window, picker.window.startMin);
                 setPicker(null);
               }}
             >
-              + Nova tarefa neste horário
+              <span>{t.title}</span>
+              <span className="shrink-0 text-zinc-500">{t.estimateMin} min</span>
             </button>
-            {fitting.length > 0 && <p className="mb-1 text-xs text-zinc-500">Ou encaixe uma da caixa:</p>}
-            {fitting.map((t) => (
-              <button
-                key={t.id}
-                className="btn mb-1 flex w-full justify-between gap-2 text-left"
-                onClick={() => {
-                  schedule(t, picker.date, picker.window, picker.window.startMin);
-                  setPicker(null);
-                }}
-              >
-                <span>{t.title}</span>
-                <span className="shrink-0 text-zinc-500">{t.estimateMin} min</span>
-              </button>
-            ))}
-            <button className="btn mt-2" onClick={() => setPicker(null)}>Fechar</button>
-          </div>
-        </div>
+          ))}
+        </Modal>
       )}
     </div>
   );

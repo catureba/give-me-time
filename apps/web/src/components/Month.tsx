@@ -15,10 +15,10 @@ export function Month({ month, tasks, people, now, actions, onDay }: ViewProps &
   const days = monthGrid(month);
   const shown = viewTasks(tasks, days[0], days.at(-1)!);
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="card overflow-hidden">
       <div className="grid grid-cols-7 text-center text-xs text-zinc-500">
         {days.slice(0, 7).map((d) => (
-          <span key={d} className="py-1">{dayLabel(d, { weekday: "short" })}</span>
+          <span key={d} className="py-2 capitalize">{dayLabel(d, { weekday: "short" })}</span>
         ))}
       </div>
       <div className="grid grid-cols-7">
@@ -29,7 +29,7 @@ export function Month({ month, tasks, people, now, actions, onDay }: ViewProps &
           return (
             <div
               key={date}
-              className={`group min-h-24 min-w-0 space-y-0.5 border-t border-l border-zinc-200 p-1 dark:border-zinc-800 ${date.startsWith(month.slice(0, 7)) ? "" : "opacity-50"}`}
+              className={`group min-h-24 min-w-0 space-y-0.5 border-t border-l border-zinc-100 p-1 sm:min-h-28 dark:border-zinc-800/70 ${date.startsWith(month.slice(0, 7)) ? "" : "opacity-50"}`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 const task = shown.find((t) => t.id === e.dataTransfer.getData(DRAG_TYPE));

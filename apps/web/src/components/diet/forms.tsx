@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { nutritionFor, recipeNutrition, resolveQuantity, type Food, type Goals, type Nutrient } from "@gmt/core";
+import { Trash2, X } from "lucide-react";
 import { request } from "../api";
+import { IconButton, ask } from "../ui";
 import { ErrorText, Field, FoodSearch, Modal, asText, num, parseNumber, useSubmit } from "./shared";
 
 const NUTRIENT_FIELDS: { key: Nutrient; label: string; required?: boolean }[] = [
@@ -88,7 +90,7 @@ export function FoodForm({
               <span className="text-sm">=</span>
               <input className="!w-24" inputMode="decimal" aria-label={`Quantos ${unit}`} value={s.amount} onChange={(e) => setServings(servings.with(i, { ...s, amount: e.target.value }))} />
               <span className="text-sm">{unit}</span>
-              <button type="button" className="btn" aria-label="Remover medida" onClick={() => setServings(servings.filter((_, j) => j !== i))}>✕</button>
+              <IconButton icon={X} label="Remover medida" onClick={() => setServings(servings.filter((_, j) => j !== i))} />
             </div>
           ))}
           <button type="button" className="btn" onClick={() => setServings([...servings, { name: "", amount: "" }])}>+ Medida</button>
@@ -108,8 +110,8 @@ export function FoodForm({
             <button
               type="button"
               className="btn text-red-600"
-              onClick={() =>
-                confirm(`Excluir "${food.name}" do cadastro? O diário mantém o que já foi registrado.`) &&
+              onClick={async () =>
+                (await ask({ title: `Excluir "${food.name}"?`, message: "O diário mantém o que já foi registrado.", confirm: "Excluir", danger: true })) &&
                 submit(async () => {
                   await request(`/api/diet/foods/${food.id}`, "DELETE");
                   await onSaved();
@@ -117,7 +119,7 @@ export function FoodForm({
                 })
               }
             >
-              Excluir
+              <Trash2 className="size-4" aria-hidden /> Excluir
             </button>
           )}
         </div>
@@ -182,7 +184,7 @@ export function RecipeForm({ food, foods, onClose, onSaved }: { food?: Food; foo
                   <option value="">{f?.unit}</option>
                   {f?.servings.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
                 </select>
-                <button type="button" className="btn" aria-label={`Remover ${f?.name}`} onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>
+                <IconButton icon={X} label={`Remover ${f?.name}`} onClick={() => setLines(lines.filter((_, j) => j !== i))} />
               </div>
             );
           })}
@@ -217,8 +219,8 @@ export function RecipeForm({ food, foods, onClose, onSaved }: { food?: Food; foo
             <button
               type="button"
               className="btn text-red-600"
-              onClick={() =>
-                confirm(`Excluir a receita "${food.name}"? O diário mantém o que já foi registrado.`) &&
+              onClick={async () =>
+                (await ask({ title: `Excluir a receita "${food.name}"?`, message: "O diário mantém o que já foi registrado.", confirm: "Excluir", danger: true })) &&
                 submit(async () => {
                   await request(`/api/diet/foods/${food.id}`, "DELETE");
                   await onSaved();
@@ -226,7 +228,7 @@ export function RecipeForm({ food, foods, onClose, onSaved }: { food?: Food; foo
                 })
               }
             >
-              Excluir
+              <Trash2 className="size-4" aria-hidden /> Excluir
             </button>
           )}
         </div>

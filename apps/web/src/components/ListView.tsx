@@ -5,6 +5,8 @@ import { Badges } from "./badges";
 import { Birthdays } from "./Birthdays";
 import { tint } from "./colors";
 import { dayLabel, type ViewProps } from "./types";
+import { CalendarDays, MapPin } from "lucide-react";
+import { Empty } from "./ui";
 
 const DAYS = 60;
 
@@ -19,12 +21,12 @@ export function ListView({ tasks, all, projects, people, now, actions }: ViewPro
     }))
     .filter((d) => d.list.length || birthdays.has(d.date));
 
-  if (!days.length) return <p className="text-sm text-zinc-500">Nada marcado nos próximos {DAYS} dias.</p>;
+  if (!days.length) return <Empty icon={CalendarDays} title="Agenda livre" text={`Nada marcado nos próximos ${DAYS} dias.`} />;
   return (
-    <div className="space-y-4">
+    <div className="max-w-3xl space-y-5">
       {days.map(({ date, list }) => (
         <section key={date}>
-          <h3 className="mb-1 text-sm font-semibold">{dayLabel(date, { weekday: "long", day: "numeric", month: "long" })}</h3>
+          <h3 className="mb-1.5 text-sm font-semibold first-letter:uppercase">{dayLabel(date, { weekday: "long", day: "numeric", month: "long" })}</h3>
           <div className="mb-1 space-y-1">
             <Birthdays people={people} date={date} />
           </div>
@@ -36,7 +38,11 @@ export function ListView({ tasks, all, projects, people, now, actions }: ViewPro
                     {t.startMin === null ? "Dia inteiro" : `${formatMinute(t.startMin)}–${formatMinute(t.endMin!)}`}
                   </span>
                   <span className="font-medium">{t.title}</span>
-                  {t.location && <span className="opacity-70">📍 {t.location}</span>}
+                  {t.location && (
+                    <span className="flex items-center gap-1 opacity-70">
+                      <MapPin className="size-3" aria-hidden /> {t.location}
+                    </span>
+                  )}
                   <Badges task={t} all={all} projects={projects} />
                 </button>
               </li>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Food, ZonedNow } from "@gmt/core";
 import { request } from "../api";
+import { Loading, Segmented } from "../ui";
 import { Foods, Recipes } from "./Catalog";
 import { Day } from "./Day";
 import { History } from "./History";
@@ -49,19 +50,12 @@ export function Diet({ now }: { now: ZonedNow }) {
 
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Dieta" className="flex gap-4 overflow-x-auto overflow-y-hidden border-b border-zinc-200 text-sm dark:border-zinc-800">
-        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            className={`-mb-px shrink-0 border-b-2 px-1 py-2 font-medium ${tab === key ? "border-violet-600" : "border-transparent text-zinc-500"}`}
-            onClick={() => setTab(key)}
-          >
-            {TABS[key]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Seções da dieta"
+        value={tab}
+        onChange={setTab}
+        options={(Object.keys(TABS) as (keyof typeof TABS)[]).map((value) => ({ value, label: TABS[value] }))}
+      />
       <ErrorText text={error} />
       {tab === "history" ? (
         <History today={now.date} onDay={openDay} />
@@ -72,7 +66,7 @@ export function Diet({ now }: { now: ZonedNow }) {
       ) : diary?.date === date ? (
         <Day diary={diary} foods={foods} today={now.date} minute={now.minute} onDate={openDay} onChange={refresh} />
       ) : (
-        <p className="text-sm text-zinc-500">Carregando…</p>
+        <Loading />
       )}
     </div>
   );

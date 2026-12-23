@@ -5,6 +5,8 @@ import { COLORS } from "@gmt/core";
 import { request } from "./api";
 import { COLOR_NAME, DOT } from "./colors";
 import type { Project } from "./types";
+import { Trash2 } from "lucide-react";
+import { IconButton, Modal, ask } from "./ui";
 
 export function Projects({ projects, onClose, onChange }: { projects: Project[]; onClose: () => void; onChange: () => Promise<void> }) {
   const [name, setName] = useState("");
@@ -20,12 +22,8 @@ export function Projects({ projects, onClose, onChange }: { projects: Project[];
   };
 
   return (
-    <div className="fixed inset-0 z-20 grid place-items-center bg-black/40 p-4" onClick={onClose}>
-      <div role="dialog" aria-label="Projetos" className="max-h-[80vh] w-full max-w-md space-y-3 overflow-y-auto rounded-xl bg-white p-4 dark:bg-zinc-900" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between">
-          <h2 className="font-semibold">Projetos</h2>
-          <button className="btn" onClick={onClose}>Fechar</button>
-        </div>
+    <Modal title="Projetos" description="Agrupe tarefas e dê uma cor a cada grupo." onClose={onClose}>
+      <div className="space-y-3">
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <form
           className="flex gap-2"
@@ -53,12 +51,17 @@ export function Projects({ projects, onClose, onChange }: { projects: Project[];
                 <option key={c} value={c}>{COLOR_NAME[c]}</option>
               ))}
             </select>
-            <button className="btn text-red-600" onClick={() => confirm(`Excluir o projeto "${p.name}"? As tarefas continuam.`) && run(request(`/api/projects/${p.id}`, "DELETE"))}>
-              ✕
-            </button>
+            <IconButton
+              icon={Trash2}
+              label={`Excluir ${p.name}`}
+              className="hover:!text-red-600"
+              onClick={async () => {
+                if (await ask({ title: `Excluir o projeto "${p.name}"?`, message: "As tarefas continuam, sem projeto.", confirm: "Excluir", danger: true })) run(request(`/api/projects/${p.id}`, "DELETE"));
+              }}
+            />
           </div>
         ))}
       </div>
-    </div>
+    </Modal>
   );
 }

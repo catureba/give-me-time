@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Report } from "@/server/google-sync";
 import { request } from "./api";
+import { RefreshCw, TriangleAlert, Unplug } from "lucide-react";
+import { Alert, Loading, ask, cx } from "./ui";
 
 type Direction = "off" | "import" | "export" | "both";
 
@@ -48,12 +50,12 @@ export function GoogleSync({ callbackUrl }: { callbackUrl: string }) {
   };
   const save = (patch: Partial<Status>) => run(() => request("/api/google", "PATCH", patch));
 
-  if (!status) return <p className="text-sm text-zinc-500">{error || "Carregando…"}</p>;
+  if (!status) return error ? <Alert tone="error">{error}</Alert> : <Loading />;
   if (!status.connected) {
     return (
-      <div className="space-y-3 text-sm">
+      <div className="card space-y-4 p-5 text-sm">
         {!status.configured && (
-          <p className="text-red-600">Defina AUTH_SECRET, AUTH_GOOGLE_ID e AUTH_GOOGLE_SECRET no servidor.</p>
+          <Alert tone="error" icon={TriangleAlert}>Defina AUTH_SECRET, AUTH_GOOGLE_ID e AUTH_GOOGLE_SECRET no servidor.</Alert>
         )}
         <p>Antes de conectar, no Google Cloud Console do mesmo cliente OAuth do login:</p>
         <ol className="list-decimal space-y-1 pl-5">
@@ -75,7 +77,8 @@ export function GoogleSync({ callbackUrl }: { callbackUrl: string }) {
   const report = status.report;
   return (
     <div className="space-y-4 text-sm">
-      {(error || status.error) && <p role="alert" className="text-red-600">{error || status.error}</p>}
+      {(error || status.error) && <Alert tone="error" icon={TriangleAlert}>{error || status.error}</Alert>}
+      <div className="card space-y-4 p-5">
       <label className="block space-y-1">
         <span className="font-medium">Agenda</span>
         <select value={status.calendarId} disabled={busy} onChange={(e) => save({ calendarId: e.target.value })}>
@@ -87,8 +90,8 @@ export function GoogleSync({ callbackUrl }: { callbackUrl: string }) {
       <fieldset className="space-y-2" disabled={busy}>
         <legend className="font-medium">Sentido</legend>
         {DIRECTIONS.map(([value, label, help]) => (
-          <label key={value} className="flex gap-2">
-            <input type="radio" name="direction" className="!w-auto" checked={status.direction === value} onChange={() => save({ direction: value })} />
+          <label key={value} className={cx("flex cursor-pointer gap-3 rounded-xl border p-3", status.direction === value ? "border-violet-500 bg-violet-500/5" : "border-zinc-200 dark:border-zinc-800")}>
+            <input type="radio" name="direction" className="mt-0.5" checked={status.direction === value} onChange={() => save({ direction: value })} />
             <span>
               {label}
               <span className="block text-xs text-zinc-500">{help}</span>
@@ -102,23 +105,27 @@ export function GoogleSync({ callbackUrl }: { callbackUrl: string }) {
       </label>
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary" disabled={busy || status.direction === "off"} onClick={() => run(() => request("/api/google/sync", "POST"))}>
+          <RefreshCw className={cx("size-4", busy && "animate-spin")} aria-hidden />
           {busy ? "Aguarde…" : "Sincronizar agora"}
         </button>
         <a href="/api/google/connect" className="btn">Reconectar</a>
         <button
-          className="btn text-red-600"
+          className="btn-ghost ml-auto hover:!text-red-600"
           disabled={busy}
-          onClick={() => confirm("Desconectar o Google? O que já foi sincronizado continua nos dois lados.") && run(() => request("/api/google", "DELETE"))}
+          onClick={async () => {
+            if (await ask({ title: "Desconectar o Google?", message: "O que já foi sincronizado continua nos dois lados.", confirm: "Desconectar", danger: true })) run(() => request("/api/google", "DELETE"));
+          }}
         >
-          Desconectar
+          <Unplug className="size-4" aria-hidden /> Desconectar
         </button>
       </div>
       <p className="text-xs text-zinc-500">
         Com o app no ar, sincroniza sozinho a cada 5 minutos.
         {status.lastSyncAt && ` Última vez: ${new Date(status.lastSyncAt).toLocaleString("pt-BR")}.`}
       </p>
+      </div>
       {report && (
-        <div className="space-y-1 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+        <div className="card space-y-1 p-4">
           <p>Vindos do Google: {report.imported} · Enviados: {report.exported} · Excluídos: {report.removed}</p>
           {report.skipped.map((s) => (
             <p key={s} className="text-amber-600">Ignorado: {s}</p>

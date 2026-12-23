@@ -4,9 +4,9 @@ import { useState } from "react";
 import { PRIORITY_LABEL, describeRecurrence, formatMinute, type Task } from "@gmt/core";
 import { DOT } from "./colors";
 import { dayLabel, type ViewProps } from "./types";
+import { Segmented } from "./ui";
 
-const STATUS = { pending: "Pendente", done: "Concluída", archived: "Arquivada" } as const;
-type Key = "title" | "date" | "priority" | "estimateMin" | "project" | "status";
+type Key = "title" | "date" | "priority" | "estimateMin" | "project";
 
 export function Table({ tasks, projects, actions }: ViewProps) {
   const [sort, setSort] = useState<{ key: Key; dir: 1 | -1 }>({ key: "date", dir: 1 });
@@ -32,14 +32,19 @@ export function Table({ tasks, projects, actions }: ViewProps) {
 
   return (
     <div className="space-y-3">
-      <select className="!w-auto" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-        <option value="pending">Pendentes</option>
-        <option value="done">Concluídas</option>
-        <option value="archived">Arquivadas</option>
-        <option value="">Todas</option>
-      </select>
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <table className="w-full min-w-[44rem] text-sm">
+      <Segmented
+        label="Status"
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: "pending", label: "Pendentes" },
+          { value: "done", label: "Concluídas" },
+          { value: "archived", label: "Arquivadas" },
+          { value: "", label: "Todas" },
+        ]}
+      />
+      <div className="card overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-sm">
           <thead className="text-xs text-zinc-500">
             <tr>
               {head("title", "Tarefa")}
@@ -47,7 +52,6 @@ export function Table({ tasks, projects, actions }: ViewProps) {
               {head("priority", "Prioridade")}
               {head("estimateMin", "Tempo")}
               {head("project", "Projeto")}
-              {head("status", "Status")}
             </tr>
           </thead>
           <tbody>
@@ -67,7 +71,6 @@ export function Table({ tasks, projects, actions }: ViewProps) {
                 <td className="px-3 py-2">{PRIORITY_LABEL[t.priority]}</td>
                 <td className="px-3 py-2">{t.estimateMin} min</td>
                 <td className="px-3 py-2">{projectName(t) || "—"}</td>
-                <td className="px-3 py-2">{STATUS[t.status]}</td>
               </tr>
             ))}
           </tbody>

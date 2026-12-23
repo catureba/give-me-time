@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { request } from "./api";
+import { ask } from "./ui";
 
 interface Token {
   id: string;
@@ -17,7 +18,7 @@ function Rows({ items, onRevoke, onPeople }: { items: Token[]; onRevoke: (item: 
   return (
     <ul className="space-y-2 text-sm">
       {items.map((t) => (
-        <li key={t.id} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+        <li key={t.id} className="flex items-center justify-between gap-2 card p-4">
           <span>
             <span className="font-medium">{t.name}</span>
             <span className="block text-xs text-zinc-500">
@@ -28,7 +29,7 @@ function Rows({ items, onRevoke, onPeople }: { items: Token[]; onRevoke: (item: 
               Acessar pessoas e círculos
             </label>
           </span>
-          <button className="btn text-red-600" onClick={() => onRevoke(t)}>
+          <button className="btn-ghost hover:!text-red-600" onClick={() => onRevoke(t)}>
             Revogar
           </button>
         </li>
@@ -49,7 +50,7 @@ function useAccess(endpoint: string) {
   }, [load]);
 
   const revoke = async (item: Token) => {
-    if (!confirm(`Revogar o acesso de "${item.name}"?`)) return;
+    if (!(await ask({ title: `Revogar o acesso de "${item.name}"?`, message: "A conexão para de funcionar na hora.", confirm: "Revogar", danger: true }))) return;
     await request(`${endpoint}/${item.id}`, "DELETE").catch((e: Error) => setError(e.message));
     await load();
   };

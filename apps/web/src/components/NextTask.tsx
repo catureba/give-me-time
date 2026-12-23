@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { formatMinute, suggestNext } from "@gmt/core";
-import type { ViewProps } from "./types";
+import { Check, Pause, Play, SkipForward, Sparkles } from "lucide-react";
 import { Badges } from "./badges";
+import type { ViewProps } from "./types";
+import { IconButton, cx } from "./ui";
 
 export function NextTask({ all: tasks, projects, now, actions }: ViewProps) {
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -12,49 +14,51 @@ export function NextTask({ all: tasks, projects, now, actions }: ViewProps) {
   const shown = started ?? task;
 
   return (
-    <section className="rounded-xl border border-violet-300 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/40">
-      <h2 className="text-xs font-semibold tracking-wide text-violet-700 uppercase dark:text-violet-300">
-        {started ? "Em andamento" : "Próxima tarefa"}
-        {window && !started && ` · livre até ${formatMinute(window.endMin)}`}
-      </h2>
-      {shown ? (
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button className="text-left text-lg font-medium" onClick={() => actions.open(shown.id)}>
-            {shown.title}
-          </button>
-          <Badges task={shown} all={tasks} projects={projects} />
-          <span className="ml-auto flex gap-2">
-            {!started && (
-              <>
-                <button className="btn" onClick={() => actions.start(shown.id)}>
-                  Começar
-                </button>
-                <button className="btn" onClick={() => setSkipped([...skipped, shown.id])}>
-                  Pular
-                </button>
-              </>
-            )}
-            {started && (
-              <button className="btn" onClick={() => actions.stop(started.id)}>
-                Pausar
+    <section className="card flex flex-wrap items-center gap-4 p-5">
+      <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", started ? "bg-emerald-500/15 text-emerald-600" : "bg-violet-500/15 text-violet-600 dark:text-violet-300")}>
+        {started ? <Play className="size-5" aria-hidden /> : <Sparkles className="size-5" aria-hidden />}
+      </span>
+      <div className="min-w-48 flex-1">
+        <h2 className="text-xs font-medium text-zinc-500">
+          {started ? "Em andamento" : "Faça agora"}
+          {window && !started && ` · você está livre até ${formatMinute(window.endMin)}`}
+        </h2>
+        {shown ? (
+          <>
+            <button className="block text-left text-lg font-semibold" onClick={() => actions.open(shown.id)}>
+              {shown.title}
+            </button>
+            <Badges task={shown} all={tasks} projects={projects} />
+          </>
+        ) : (
+          <p className="text-sm">
+            {!window ? "Sem intervalo livre agora." : "Nenhuma tarefa solta cabe neste intervalo."}
+            {skipped.length > 0 && (
+              <button className="ml-2 text-violet-600 underline" onClick={() => setSkipped([])}>
+                Rever puladas
               </button>
             )}
-            <button className="btn-primary" onClick={() => actions.update(shown.id, { status: "done" })}>
-              Concluir
+          </p>
+        )}
+      </div>
+      {shown && (
+        <span className="flex items-center gap-2">
+          {started ? (
+            <button className="btn" onClick={() => actions.stop(started.id)}>
+              <Pause className="size-4" aria-hidden /> Pausar
             </button>
-          </span>
-        </div>
-      ) : (
-        <p className="mt-2 text-sm text-zinc-500">
-          {!window
-            ? "Sem intervalo livre agora."
-            : "Nenhuma tarefa flexível cabe neste intervalo."}
-          {skipped.length > 0 && (
-            <button className="ml-2 underline" onClick={() => setSkipped([])}>
-              Rever puladas
-            </button>
+          ) : (
+            <>
+              <IconButton icon={SkipForward} label="Sugerir outra" onClick={() => setSkipped([...skipped, shown.id])} />
+              <button className="btn" onClick={() => actions.start(shown.id)}>
+                <Play className="size-4" aria-hidden /> Começar
+              </button>
+            </>
           )}
-        </p>
+          <button className="btn-primary" onClick={() => actions.update(shown.id, { status: "done" })}>
+            <Check className="size-4" aria-hidden /> Concluir
+          </button>
+        </span>
       )}
     </section>
   );

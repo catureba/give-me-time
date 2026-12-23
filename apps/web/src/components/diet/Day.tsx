@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { MEALS, MEAL_LABEL, addDays, mealAt, nutritionFor, resolveQuantity, totals, type Entry, type Food, type Meal } from "@gmt/core";
+import { ChevronLeft, ChevronRight, Copy, Plus, Target, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { request } from "../api";
+import { IconButton, ask } from "../ui";
 import { dayLabel } from "../types";
 import { FoodForm, GoalsForm } from "./forms";
-import { ErrorText, Field, FoodSearch, Modal, asText, card, num, parseNumber, useSubmit, type Diary } from "./shared";
+import { ErrorText, Field, FoodSearch, Modal, asText, num, parseNumber, useSubmit, type Diary } from "./shared";
 
 const MACROS = [
   ["protein", "Proteína"],
@@ -22,42 +25,41 @@ function Summary({ diary, onGoals }: { diary: Diary; onGoals: () => void }) {
   const RADIUS = 52;
   const around = 2 * Math.PI * RADIUS;
   return (
-    <section className={`${card} flex flex-wrap items-center gap-6`} aria-label="Resumo do dia">
-      <div className="relative h-32 w-32 shrink-0">
+    <section className="card flex flex-wrap items-center gap-x-8 gap-y-4 p-5" aria-label="Resumo do dia">
+      <div className="relative size-32 shrink-0 max-sm:mx-auto">
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
-          <circle cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="10" className="stroke-zinc-200 dark:stroke-zinc-800" />
+          <circle cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="9" className="stroke-zinc-100 dark:stroke-zinc-800" />
           {ratio > 0 && (
-            <circle cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${ratio * around} ${around}`} className={over ? "stroke-amber-500" : "stroke-violet-600"} />
+            <circle cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${ratio * around} ${around}`} className={over ? "stroke-amber-500" : "stroke-violet-600"} />
           )}
         </svg>
         <div className="absolute inset-0 grid place-content-center text-center">
-          <span className="text-2xl font-semibold">{num(total.kcal)}</span>
-          <span className="text-xs text-zinc-500">kcal</span>
+          <span className="text-2xl font-semibold">{num(left === null ? total.kcal : Math.abs(left))}</span>
+          <span className="text-xs text-zinc-500">{left === null ? "kcal" : over ? "kcal a mais" : "kcal restantes"}</span>
         </div>
       </div>
-      <div className="min-w-48 flex-1 space-y-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="font-medium">
-            {left === null ? "Sem meta de calorias" : over ? `⚠ ${num(-left)} kcal acima da meta` : `Faltam ${num(left)} kcal de ${num(goals.kcal!)}`}
+      <div className="min-w-56 flex-1 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm text-zinc-500">
+            <strong className="text-lg text-zinc-900 dark:text-zinc-100">{num(total.kcal)}</strong>
+            {goals.kcal !== null ? ` de ${num(goals.kcal)} kcal` : " kcal consumidas"}
           </p>
-          <button className="btn shrink-0" onClick={onGoals}>Metas</button>
+          <IconButton icon={Target} label="Metas diárias" onClick={onGoals} />
         </div>
-        {MACROS.map(([key, label]) => (
-          <div key={key}>
-            <div className="flex justify-between text-xs">
-              <span>{label}</span>
-              <span className="tabular-nums">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+          {MACROS.map(([key, label]) => (
+            <div key={key} className="space-y-1">
+              <p className="text-xs text-zinc-500">{label}</p>
+              <p className="text-sm font-medium tabular-nums">
                 {num(total[key])}
-                {goals[key] !== null && ` / ${num(goals[key])}`} g
-              </span>
-            </div>
-            {goals[key] !== null && (
-              <div className="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800">
-                <div className="h-1.5 rounded-full bg-violet-600" style={{ width: `${Math.min((total[key] / goals[key]) * 100, 100)}%` }} />
+                <span className="font-normal text-zinc-500">{goals[key] !== null && ` / ${num(goals[key])}`} g</span>
+              </p>
+              <div className="h-1 rounded-full bg-zinc-100 dark:bg-zinc-800">
+                {goals[key] !== null && <div className="h-1 rounded-full bg-violet-600" style={{ width: `${Math.min((total[key] / goals[key]) * 100, 100)}%` }} />}
               </div>
-            )}
-          </div>
-        ))}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -102,6 +104,7 @@ function Portion({
       const body = { quantity: value, serving: serving || undefined, meal, date: day };
       if (entry) await request(`/api/diet/entries/${entry.id}`, "PATCH", body);
       else await request("/api/diet/entries", "POST", [{ ...body, foodId: food!.id }]);
+      toast.success(entry ? "Registro salvo" : `${food!.name} registrado`);
       await onDone();
     });
 
@@ -137,15 +140,16 @@ function Portion({
           <button
             type="button"
             className="btn text-red-600"
-            onClick={() =>
-              confirm(`Apagar "${entry.name}" do diário?`) &&
+            onClick={async () =>
+              (await ask({ title: `Apagar "${entry.name}" do diário?`, confirm: "Apagar", danger: true })) &&
               submit(async () => {
                 await request(`/api/diet/entries/${entry.id}`, "DELETE");
                 await onDone();
+                toast.success("Registro apagado");
               })
             }
           >
-            Apagar
+            <Trash2 className="size-4" aria-hidden /> Apagar
           </button>
         )}
       </div>
@@ -182,51 +186,51 @@ export function Day({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <button className="btn" aria-label="Dia anterior" onClick={() => onDate(addDays(date, -1))}>‹</button>
-        <h2 className="min-w-28 text-center font-semibold first-letter:uppercase">{title}</h2>
-        <button className="btn" aria-label="Próximo dia" onClick={() => onDate(addDays(date, 1))}>›</button>
-        <input type="date" className="!w-auto" aria-label="Escolher dia" value={date} onChange={(e) => e.target.value && onDate(e.target.value)} />
-        {date !== today && <button className="btn" onClick={() => onDate(today)}>Hoje</button>}
-        <button className="btn-primary ml-auto" onClick={() => setAdding({ meal: mealAt(minute) })}>+ Registrar alimento</button>
+      <div className="flex flex-wrap items-center gap-1">
+        <IconButton icon={ChevronLeft} label="Dia anterior" onClick={() => onDate(addDays(date, -1))} />
+        <h2 className="min-w-24 text-center text-sm font-medium first-letter:uppercase">{title}</h2>
+        <IconButton icon={ChevronRight} label="Próximo dia" onClick={() => onDate(addDays(date, 1))} />
+        <input type="date" className="!w-auto !py-1.5" aria-label="Escolher dia" value={date} onChange={(e) => e.target.value && onDate(e.target.value)} />
+        {date !== today && <button className="btn-ghost" onClick={() => onDate(today)}>Hoje</button>}
+        <button className="btn-primary ml-auto" onClick={() => setAdding({ meal: mealAt(minute) })}>
+          <Plus className="size-4" aria-hidden /> Registrar alimento
+        </button>
       </div>
 
       <Summary diary={diary} onGoals={() => setGoals(true)} />
       <ErrorText text={error} />
 
-      <div className="grid items-start gap-3 md:grid-cols-2">
+      <div className="card divide-y divide-zinc-100 dark:divide-zinc-800">
         {MEALS.map((meal) => {
           const list = entries.filter((e) => e.meal === meal);
           const canRepeat = !list.length && diary.yesterdayMeals.includes(meal);
           return (
-            <section key={meal} className={card}>
+            <section key={meal} className="px-4 py-2">
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold">{MEAL_LABEL[meal]}</h3>
-                {list.length > 0 && <span className="text-sm text-zinc-500 tabular-nums">{num(totals(list).kcal)} kcal</span>}
-                <button className="btn ml-auto" aria-label={`Adicionar em ${MEAL_LABEL[meal]}`} onClick={() => setAdding({ meal })}>+</button>
+                <h3 className={`text-sm font-semibold ${list.length ? "" : "text-zinc-500"}`}>{MEAL_LABEL[meal]}</h3>
+                <span className="ml-auto text-sm text-zinc-500 tabular-nums">{list.length > 0 && `${num(totals(list).kcal)} kcal`}</span>
+                {canRepeat && (
+                  <IconButton icon={Copy} label="Repetir do dia anterior" onClick={() => submit(async () => {
+                    await request("/api/diet/copy", "POST", { from: addDays(date, -1), to: date, meal });
+                    await onChange();
+                    toast.success(`${MEAL_LABEL[meal]} repetido`);
+                  })} />
+                )}
+                <IconButton icon={Plus} label={`Adicionar em ${MEAL_LABEL[meal]}`} onClick={() => setAdding({ meal })} />
               </div>
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                {list.map((e) => (
-                  <li key={e.id}>
-                    <button className="flex w-full justify-between gap-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800" onClick={() => setEditing(e)}>
-                      <span className="min-w-0">
-                        {e.name}
-                        <span className="block text-xs text-zinc-500">
-                          {e.measure.replace(".", ",")} · P {num(e.protein ?? 0)} · C {num(e.carbs ?? 0)} · G {num(e.fat ?? 0)}
+              {list.length > 0 && (
+                <ul>
+                  {list.map((e) => (
+                    <li key={e.id}>
+                      <button className="-mx-2 flex w-[calc(100%+1rem)] justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800" title={`Proteína ${num(e.protein ?? 0)} g · Carboidrato ${num(e.carbs ?? 0)} g · Gordura ${num(e.fat ?? 0)} g`} onClick={() => setEditing(e)}>
+                        <span className="min-w-0">
+                          {e.name} <span className="text-zinc-500">· {e.measure.replace(".", ",")}</span>
                         </span>
-                      </span>
-                      <span className="shrink-0 tabular-nums">{num(e.kcal ?? 0)} kcal</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {canRepeat && (
-                <button className="btn mt-2" onClick={() => submit(async () => {
-                  await request("/api/diet/copy", "POST", { from: addDays(date, -1), to: date, meal });
-                  await onChange();
-                })}>
-                  Repetir do dia anterior
-                </button>
+                        <span className="shrink-0 text-zinc-500 tabular-nums">{num(e.kcal ?? 0)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
           );

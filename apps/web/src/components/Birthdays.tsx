@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { birthdaysBetween, type Person } from "@gmt/core";
+import { Cake } from "lucide-react";
 
 /** The birthdays of one day, as chips that open the person. */
 export function Birthdays({ people, date }: { people: Person[]; date: string }) {
@@ -7,10 +8,11 @@ export function Birthdays({ people, date }: { people: Person[]; date: string }) 
     <Link
       key={person.id}
       href={`/people?id=${person.id}`}
-      className="block truncate rounded border-l-4 border-pink-600 bg-pink-100 px-1.5 text-left text-xs dark:bg-pink-950"
+      className="flex items-center gap-1 rounded-md bg-pink-100 px-1.5 py-0.5 text-xs text-pink-900 dark:bg-pink-950/60 dark:text-pink-200"
       title={`Aniversário de ${person.name}${age === null ? "" : `: ${age} anos`}`}
     >
-      🎂 {person.nickname || person.name}
+      <Cake className="size-3 shrink-0" aria-hidden />
+      <span className="truncate">{person.nickname || person.name}</span>
     </Link>
   ));
 }

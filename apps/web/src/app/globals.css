@@ -16,19 +16,42 @@
   input,
   select,
   textarea {
-    @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900;
+    @apply w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none placeholder:text-zinc-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 dark:border-zinc-800 dark:bg-zinc-950;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply size-4 shrink-0 accent-violet-600;
   }
   button {
     @apply cursor-pointer disabled:cursor-default disabled:opacity-50;
   }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-violet-500;
+  }
 }
 
 @utility btn {
-  @apply rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium whitespace-nowrap hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800;
 }
 
 @utility btn-primary {
-  @apply rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium whitespace-nowrap text-white hover:bg-violet-700;
+}
+
+@utility btn-ghost {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium whitespace-nowrap text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
+}
+
+@utility btn-danger {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium whitespace-nowrap text-white hover:bg-red-700;
+}
+
+@utility icon-btn {
+  @apply inline-grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
+}
+
+@utility card {
+  @apply rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800/80 dark:bg-zinc-900;
 }
 
 /* Rendered task descriptions */

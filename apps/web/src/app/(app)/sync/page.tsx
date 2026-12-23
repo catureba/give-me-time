@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GoogleSync } from "@/components/GoogleSync";
+import { Alert, PageHeader } from "@/components/ui";
 import { isSignedIn } from "@/server/guard";
 import { publicUrl } from "@/server/url";
 
@@ -16,12 +16,11 @@ export default async function SyncPage({ searchParams }: PageProps<"/sync">) {
   const { erro, conectado } = await searchParams;
   const callback = `${publicUrl(await headers())}/api/google/callback`;
   return (
-    <main className="mx-auto max-w-2xl space-y-4 p-4">
-      <Link href="/" className="btn">‹ Voltar</Link>
-      <h1 className="text-xl font-semibold">Google Agenda</h1>
-      {typeof erro === "string" && <p role="alert" className="text-sm text-red-600">{MESSAGES[erro] ?? MESSAGES.acesso}</p>}
-      {conectado && <p className="text-sm text-emerald-600">Conectado. Escolha a agenda e o sentido abaixo.</p>}
+    <div className="max-w-2xl space-y-4">
+      <PageHeader title="Google Agenda" subtitle="Sincronize tarefas e aniversários" />
+      {typeof erro === "string" && <Alert tone="error">{MESSAGES[erro] ?? MESSAGES.acesso}</Alert>}
+      {conectado && <Alert>Conectado. Escolha a agenda e o sentido abaixo.</Alert>}
       <GoogleSync callbackUrl={callback} />
-    </main>
+    </div>
   );
 }

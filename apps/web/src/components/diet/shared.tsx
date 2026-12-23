@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { searchFoods, type Entry, type Food, type Goals, type Meal } from "@gmt/core";
 
 export interface Diary {
@@ -14,7 +14,7 @@ export interface Diary {
 }
 
 export const num = (n: number, digits = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
-export const card = "rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900";
+export const card = "card p-4";
 
 /** An input's text as a number, accepting a comma. Empty or invalid is null. */
 export const parseNumber = (text: string) => {
@@ -23,30 +23,7 @@ export const parseNumber = (text: string) => {
 };
 export const asText = (n: number | null | undefined) => (n == null ? "" : String(n).replace(".", ","));
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="max-h-[92dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-xl bg-white p-4 sm:rounded-xl dark:bg-zinc-900"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold">{title}</h2>
-          <button type="button" className="btn" onClick={onClose}>Fechar</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
+export { Field, Modal } from "../ui";
 
 /** Runs a save and keeps its error next to the form. */
 export function useSubmit() {
@@ -67,15 +44,6 @@ export function useSubmit() {
 
 export const ErrorText = ({ text }: { text: string }) =>
   text ? <p role="alert" className="text-sm text-red-600">{text}</p> : null;
-
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block text-xs text-zinc-500">
-      {label}
-      <div className="mt-1 text-zinc-900 dark:text-zinc-100">{children}</div>
-    </label>
-  );
-}
 
 /** Search box over the registered foods. */
 export function FoodSearch({
