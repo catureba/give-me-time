@@ -1,5 +1,5 @@
-import { COLORS, type Birthday, type Recurrence, type Synced } from "@gmt/core";
-import { integer, sqliteTable, text, index, primaryKey } from "drizzle-orm/sqlite-core";
+import { COLORS, MEALS, type Birthday, type Recipe, type Recurrence, type Serving, type Synced } from "@gmt/core";
+import { integer, sqliteTable, text, index, primaryKey, real } from "drizzle-orm/sqlite-core";
 
 export const tasks = sqliteTable(
   "tasks",
@@ -172,3 +172,58 @@ export const googleLinks = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.calendarId, t.key] }), index("google_links_event_idx").on(t.calendarId, t.eventId)],
 );
+
+const nutrition = () => ({
+  kcal: real("kcal"),
+  protein: real("protein"),
+  carbs: real("carbs"),
+  fat: real("fat"),
+  fiber: real("fiber"),
+  sugar: real("sugar"),
+  satFat: real("sat_fat"),
+  sodium: real("sodium"),
+});
+
+/** Values per 100 g/ml. A recipe is a food that also keeps its ingredients. */
+export const foods = sqliteTable("foods", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  brand: text("brand").notNull().default(""),
+  unit: text("unit", { enum: ["g", "ml"] }).notNull(),
+  servings: text("servings", { mode: "json" }).$type<Serving[]>().notNull(),
+  aliases: text("aliases", { mode: "json" }).$type<string[]>().notNull(),
+  source: text("source").notNull().default(""),
+  recipe: text("recipe", { mode: "json" }).$type<Recipe>(),
+  ...nutrition(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** What was eaten, with the numbers of that moment. */
+export const foodEntries = sqliteTable(
+  "food_entries",
+  {
+    id: text("id").primaryKey(),
+    date: text("date").notNull(),
+    meal: text("meal", { enum: MEALS }).notNull(),
+    foodId: text("food_id").notNull(),
+    name: text("name").notNull(),
+    unit: text("unit", { enum: ["g", "ml"] }).notNull(),
+    amount: real("amount").notNull(),
+    measure: text("measure").notNull(),
+    note: text("note").notNull().default(""),
+    ...nutrition(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("food_entries_date_idx").on(t.date)],
+);
+
+/** A single row, id 1. */
+export const dietGoals = sqliteTable("diet_goals", {
+  id: integer("id").primaryKey(),
+  kcal: real("kcal"),
+  protein: real("protein"),
+  carbs: real("carbs"),
+  fat: real("fat"),
+  fiber: real("fiber"),
+});

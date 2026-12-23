@@ -29,6 +29,13 @@
       "when": 1798001703712,
       "tag": "0003_fair_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798002019386,
+      "tag": "0004_diet",
+      "breakpoints": true
     }
   ]
 }

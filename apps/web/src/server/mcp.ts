@@ -17,6 +17,7 @@ import {
 } from "@gmt/core";
 import { TIME_ZONE } from "./config";
 import * as peopleService from "./people";
+import { DIET_INSTRUCTIONS, registerDietTools } from "./mcp-diet";
 import { registerPeopleTools, birthdayView } from "./mcp-people";
 import * as projectService from "./projects";
 import * as service from "./tasks";
@@ -206,8 +207,8 @@ async function reply(work: () => Promise<unknown>) {
 }
 
 export function buildServer(access: { people: boolean }) {
-  const server = new McpServer({ name: "give-me-time", version: "0.3.0" }, {
-    instructions: access.people ? `${INSTRUCTIONS}\n${PEOPLE_INSTRUCTIONS}` : INSTRUCTIONS,
+  const server = new McpServer({ name: "give-me-time", version: "0.4.0" }, {
+    instructions: [INSTRUCTIONS, DIET_INSTRUCTIONS, ...(access.people ? [PEOPLE_INSTRUCTIONS] : [])].join("\n"),
   });
   const readOnly = { readOnlyHint: true };
   const id = z.string().describe("id da tarefa");
@@ -549,6 +550,7 @@ export function buildServer(access: { people: boolean }) {
       }),
   );
 
+  registerDietTools(server, reply);
   if (access.people) registerPeopleTools(server, reply);
 
   return server;

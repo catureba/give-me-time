@@ -78,6 +78,10 @@ O banco e as imagens ficam no volume `data`. Faça backup dele.
 
 Ainda não há: lembrete com o app fechado, convidados, evento com horário que passa da meia-noite, fuso por evento, campos personalizados e páginas aninhadas.
 
+## Dieta
+
+Aba com diário por refeição, metas, evolução, receitas e cadastro de alimentos. O app não conhece nutrição: guarda os valores por 100 g/ml que forem informados e faz as contas. Pelo MCP, a IA busca o alimento, usa o cadastro existente ou cria um novo, e registra o consumo (`buscar_alimentos`, `registrar_consumo`, `salvar_receita`, `resumo_do_dia`, `historico_dieta`, `definir_metas`).
+
 ## CI/CD e troca sem downtime
 
 1. Todo push e PR roda testes, tipos, lint, build e um teste do container (`.github/workflows/ci.yml`).

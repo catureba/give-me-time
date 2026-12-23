@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, isOverdue, zonedNow, type Person, type Task, type ZonedNow } from "@gmt/core";
 import { Agenda } from "./Agenda";
 import { request } from "./api";
 import { Board } from "./Board";
+import { Diet } from "./diet/Diet";
 import { Inbox } from "./Inbox";
 import { ListView } from "./ListView";
 import { Month } from "./Month";
@@ -26,6 +27,7 @@ const VIEWS = {
   inbox: "Caixa",
   board: "Quadro",
   table: "Tabela",
+  diet: "Dieta",
   trash: "Lixeira",
 } as const;
 type View = keyof typeof VIEWS;
@@ -49,6 +51,10 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
   const [project, setProject] = useState("");
   const [label, setLabel] = useState("");
   const [error, setError] = useState("");
+  const inDiet = useRef(false);
+  useEffect(() => {
+    inDiet.current = view === "diet";
+  }, [view]);
 
   const refresh = useCallback(async () => {
     const [tasks, stats, projects, trash, { people }] = await Promise.all([
@@ -78,7 +84,7 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest("input, textarea, select, [role=dialog]");
-      if (e.key === "n" && !typing && !e.metaKey && !e.ctrlKey) {
+      if (e.key === "n" && !inDiet.current && !typing && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         setPanel({ id: null });
       }
@@ -178,7 +184,7 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
         ))}
       </nav>
 
-      {view !== "trash" && (
+      {view !== "trash" && view !== "diet" && (
         <div className="mb-3 flex flex-wrap gap-2">
           <input className="!w-full sm:!w-64" type="search" placeholder="Buscar…" aria-label="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} />
           <select className="!w-auto" aria-label="Projeto" value={project} onChange={(e) => setProject(e.target.value)}>
@@ -252,13 +258,17 @@ export function Dashboard({ signOut }: { signOut?: () => Promise<void> }) {
         <Board {...props} />
       ) : view === "table" ? (
         <Table {...props} />
+      ) : view === "diet" ? (
+        <Diet now={now} />
       ) : (
         <Trash tasks={trash} actions={actions} />
       )}
 
-      <button className="btn-primary fixed right-4 bottom-4 h-14 w-14 rounded-full !text-2xl shadow-lg sm:hidden" aria-label="Nova tarefa" onClick={() => actions.draft()}>
-        +
-      </button>
+      {view !== "diet" && (
+        <button className="btn-primary fixed right-4 bottom-4 h-14 w-14 rounded-full !text-2xl shadow-lg sm:hidden" aria-label="Nova tarefa" onClick={() => actions.draft()}>
+          +
+        </button>
+      )}
 
       {managing && <Projects projects={projects} onClose={() => setManaging(false)} onChange={refresh} />}
       {panel && (

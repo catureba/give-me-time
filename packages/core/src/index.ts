@@ -7,3 +7,4 @@ export * from "./recurrence";
 export * from "./views";
 export * from "./people";
 export * from "./gcal";
+export * from "./diet";
