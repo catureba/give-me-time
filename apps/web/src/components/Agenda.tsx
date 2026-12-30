@@ -59,8 +59,8 @@ export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & {
   const fitting = picker ? rankForWindow(all, picker.window.endMin - picker.window.startMin) : [];
 
   return (
-    <div className="card overflow-x-auto">
-      <div className={`flex items-stretch ${days.length > 1 ? "min-w-[44rem]" : ""}`}>
+    <div className="card snap-x snap-mandatory scroll-pl-14 overflow-x-auto md:snap-none">
+      <div className={`flex items-stretch ${days.length > 1 ? "min-w-[64rem] md:min-w-[44rem]" : ""}`}>
         <div className="sticky left-0 z-[5] flex w-14 shrink-0 flex-col justify-end bg-white dark:bg-zinc-900">
           <div className="relative" style={{ height: y(bottom) + 12 }}>
             {hours.map((h) => (
@@ -86,7 +86,7 @@ export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & {
             <div
               key={date}
               ref={date === now.date ? today : undefined}
-              className="flex min-w-0 flex-1 flex-col border-l border-zinc-200 dark:border-zinc-800"
+              className="flex min-w-0 flex-1 snap-start flex-col border-l border-zinc-200 dark:border-zinc-800"
             >
               <h3 className={`h-10 py-2.5 text-center text-xs font-medium first-letter:uppercase ${date === now.date ? "text-violet-600 dark:text-violet-400" : "text-zinc-500"}`}>
                 {dayLabel(date, { weekday: "short", day: "2-digit", month: "2-digit" })}
@@ -178,7 +178,7 @@ export function Agenda({ days, tasks, all, people, now, actions }: ViewProps & {
                 setPicker(null);
               }}
             >
-              <span>{t.title}</span>
+              <span className="line-clamp-2 min-w-0">{t.title}</span>
               <span className="shrink-0 text-zinc-500">{t.estimateMin} min</span>
             </button>
           ))}

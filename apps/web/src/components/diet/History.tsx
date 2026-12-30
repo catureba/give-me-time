@@ -11,7 +11,10 @@ interface Data {
   average: { kcal: number; protein: number; carbs: number; fat: number };
   loggedDays: number;
   goals: Goals;
+  adherence: { key: keyof Goals; met: number; days: number }[];
 }
+
+const GOAL_LABEL = { kcal: "Calorias", protein: "Proteína", carbs: "Carboidrato", fat: "Gordura", fiber: "Fibra" };
 
 const short = (date: string) => dayLabel(date, { day: "2-digit", month: "2-digit" });
 
@@ -33,12 +36,10 @@ export function History({ today, onDay }: { today: string; onDay: (date: string)
   if (!data) return <p className="text-sm text-zinc-500">{error || "Carregando…"}</p>;
   const goal = data.goals.kcal;
   const max = Math.max(goal ?? 0, ...data.days.map((d) => d.kcal), 1) * 1.1;
-  const within = goal ? data.days.filter((d) => d.entries && d.kcal <= goal).length : null;
   const tiles = [
     ["Média por dia", `${num(data.average.kcal)} kcal`],
     ["Proteína média", `${num(data.average.protein)} g`],
     ["Dias registrados", `${data.loggedDays} de ${data.days.length}`],
-    ...(within === null ? [] : [["Dentro da meta", `${within} de ${data.loggedDays}`]]),
   ];
 
   return (
@@ -50,7 +51,7 @@ export function History({ today, onDay }: { today: string; onDay: (date: string)
         <option value={90}>Últimos 90 dias</option>
       </select>
       <ErrorText text={error} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {tiles.map(([label, value]) => (
           <div key={label} className={card}>
             <p className="text-xs text-zinc-500">{label}</p>
@@ -58,6 +59,24 @@ export function History({ today, onDay }: { today: string; onDay: (date: string)
           </div>
         ))}
       </div>
+
+      {data.adherence.length > 0 && (
+        <section className={`${card} space-y-2`}>
+          <div>
+            <h3 className="text-sm font-semibold">Aderência às metas</h3>
+            <p className="text-xs text-zinc-500">Dias registrados em que cada meta foi cumprida: proteína e fibra com 90% ou mais, as outras dentro de 10%.</p>
+          </div>
+          {data.adherence.map((a) => (
+            <div key={a.key} className="grid grid-cols-[6rem_1fr_4.5rem] items-center gap-3 text-sm">
+              <span>{GOAL_LABEL[a.key]}</span>
+              <span className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800">
+                <span className="block h-2 rounded-full bg-violet-600" style={{ width: `${(a.met / a.days) * 100}%` }} />
+              </span>
+              <span className="text-right text-zinc-500 tabular-nums">{a.met} de {a.days}</span>
+            </div>
+          ))}
+        </section>
+      )}
 
       <figure className={card}>
         <figcaption className="mb-6 text-sm font-semibold">Calorias por dia (kcal)</figcaption>

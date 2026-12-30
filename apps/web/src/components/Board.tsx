@@ -56,13 +56,13 @@ export function Board({ tasks, all, projects, now, actions }: ViewProps) {
         onChange={setGroup}
         options={Object.entries(GROUPS).map(([value, label]) => ({ value: value as keyof typeof GROUPS, label }))}
       />
-      <div className="flex items-start gap-3 overflow-x-auto pb-2">
+      <div className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto pb-2 md:snap-none">
         {columns.map((column) => {
           const list = shown.filter(column.match);
           return (
             <section
               key={column.key}
-              className="w-72 shrink-0 space-y-2 rounded-2xl bg-zinc-100 p-2 dark:bg-zinc-900/60"
+              className="w-[82%] shrink-0 snap-start sm:w-72 space-y-2 rounded-2xl bg-zinc-100 p-2 dark:bg-zinc-900/60"
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 const task = shown.find((t) => t.id === e.dataTransfer.getData(DRAG_TYPE));
@@ -78,7 +78,7 @@ export function Board({ tasks, all, projects, now, actions }: ViewProps) {
                   className={`block w-full space-y-1 rounded-lg border p-2 text-left text-sm ${cardTint(t.color)}`}
                   onClick={() => actions.open(t.id)}
                 >
-                  <span className="block font-medium break-words">{t.title}</span>
+                  <span className="line-clamp-3 font-medium">{t.title}</span>
                   <Badges task={t} all={all} projects={projects} />
                 </button>
               ))}

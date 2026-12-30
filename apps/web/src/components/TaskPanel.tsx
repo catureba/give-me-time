@@ -495,7 +495,9 @@ export function TaskPanel({ id, prefill, all, projects, today, onOpen, onClose, 
                         checked={c.status === "done"}
                         onChange={(e) => sideEffect(request(`/api/tasks/${c.id}`, "PATCH", { status: e.target.checked ? "done" : "pending" }))}
                       />
-                      <button type="button" className="text-left" onClick={async () => (await leave()) && onOpen(c.id)}>{c.title}</button>
+                      <button type="button" className="min-w-0 text-left" onClick={async () => (await leave()) && onOpen(c.id)}>
+                        <span className="line-clamp-2">{c.title}</span>
+                      </button>
                     </div>
                   ))}
                   <input
@@ -540,9 +542,9 @@ export function TaskPanel({ id, prefill, all, projects, today, onOpen, onClose, 
                 <textarea rows={2} value={form.links} onChange={(e) => setForm({ ...form, links: e.target.value })} />
               </Field>
               {task.links.map((link) => (
-                <a key={link} href={link} target="_blank" rel="noreferrer" className="flex items-center gap-2 truncate rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800">
+                <a key={link} href={link} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800">
                   <Link2 className="size-4 shrink-0 text-zinc-500" aria-hidden />
-                  <span className="font-medium">{URL.parse(link)?.hostname}</span> <span className="truncate text-zinc-500">{link}</span>
+                  <span className="max-w-1/2 shrink-0 truncate font-medium">{URL.parse(link)?.hostname}</span> <span className="min-w-0 truncate text-zinc-500">{link}</span>
                 </a>
               ))}
             </Section>
@@ -602,7 +604,7 @@ export function TaskPanel({ id, prefill, all, projects, today, onOpen, onClose, 
               </div>
               {task.blockedBy.map((b) => (
                 <div key={b} className="flex items-center justify-between gap-2 text-sm">
-                  <span>
+                  <span className="line-clamp-2 min-w-0">
                     {all.find((t) => t.id === b)?.title ?? "Tarefa removida"}
                     {all.find((t) => t.id === b)?.status === "done" && <span className="text-emerald-600"> · concluída</span>}
                   </span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { nutritionFor, recipeNutrition, resolveQuantity, type Food, type Goals, type Nutrient } from "@gmt/core";
+import { nutritionFor, recipeNutrition, resolveQuantity, type Food, type Nutrient } from "@gmt/core";
 import { Trash2, X } from "lucide-react";
 import { request } from "../api";
 import { IconButton, ask } from "../ui";
@@ -232,45 +232,6 @@ export function RecipeForm({ food, foods, onClose, onSaved }: { food?: Food; foo
             </button>
           )}
         </div>
-      </form>
-    </Modal>
-  );
-}
-
-const GOAL_FIELDS = [
-  ["kcal", "Calorias (kcal)"],
-  ["protein", "Proteína (g)"],
-  ["carbs", "Carboidrato (g)"],
-  ["fat", "Gordura (g)"],
-  ["fiber", "Fibra (g)"],
-] as const;
-
-export function GoalsForm({ goals, onClose, onSaved }: { goals: Goals; onClose: () => void; onSaved: () => unknown }) {
-  const [values, setValues] = useState(() => Object.fromEntries(GOAL_FIELDS.map(([k]) => [k, asText(goals[k])])));
-  const { busy, error, submit } = useSubmit();
-  return (
-    <Modal title="Metas diárias" onClose={onClose}>
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit(async () => {
-            await request("/api/diet/goals", "PUT", Object.fromEntries(GOAL_FIELDS.map(([k]) => [k, parseNumber(values[k]) || null])));
-            await onSaved();
-            onClose();
-          });
-        }}
-      >
-        <div className="grid grid-cols-2 gap-2">
-          {GOAL_FIELDS.map(([k, label]) => (
-            <Field key={k} label={label}>
-              <input inputMode="decimal" value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
-            </Field>
-          ))}
-        </div>
-        <p className="text-xs text-zinc-500">Deixe em branco o que não quiser acompanhar.</p>
-        <ErrorText text={error} />
-        <button className="btn-primary" disabled={busy}>Salvar</button>
       </form>
     </Modal>
   );

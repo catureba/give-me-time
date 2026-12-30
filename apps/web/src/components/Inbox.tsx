@@ -48,10 +48,10 @@ export function Inbox({ tasks, all, projects, actions, grid = false }: ViewProps
               onChange={(e) => actions.update(task.id, { status: e.target.checked ? "done" : "pending" })}
             />
             <button className="min-w-0 flex-1 space-y-1 text-left" onClick={() => actions.open(task.id)}>
-              <span className={`block text-sm font-medium break-words ${task.status === "done" ? "text-zinc-500 line-through" : ""}`}>
+              <span className={`line-clamp-3 text-sm font-medium ${task.status === "done" ? "text-zinc-500 line-through" : ""}`}>
                 {task.title}
               </span>
-              {grid && task.description && <span className="line-clamp-3 block text-xs text-zinc-500">{task.description}</span>}
+              {grid && task.description && <span className="line-clamp-3 text-xs text-zinc-500">{task.description}</span>}
               <Badges task={task} all={all} projects={projects} />
             </button>
             <IconButton
@@ -64,8 +64,8 @@ export function Inbox({ tasks, all, projects, actions, grid = false }: ViewProps
           </div>
           {grid && task.checklist.slice(0, 5).map((item, i) => (
             <label key={i} className="mt-1.5 flex items-start gap-2 pl-6.5 text-xs">
-              <input type="checkbox" className="!size-3.5" checked={item.done} onChange={() => toggle(task, i)} />
-              <span className={item.done ? "text-zinc-500 line-through" : ""}>{item.text}</span>
+              <input type="checkbox" className="sm:!size-3.5" checked={item.done} onChange={() => toggle(task, i)} />
+              <span className={cx("line-clamp-2 min-w-0", item.done && "text-zinc-500 line-through")}>{item.text}</span>
             </label>
           ))}
         </li>

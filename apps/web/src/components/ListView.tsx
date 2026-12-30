@@ -37,10 +37,11 @@ export function ListView({ tasks, all, projects, people, now, actions }: ViewPro
                   <span className="w-24 shrink-0 opacity-70">
                     {t.startMin === null ? "Dia inteiro" : `${formatMinute(t.startMin)}–${formatMinute(t.endMin!)}`}
                   </span>
-                  <span className="font-medium">{t.title}</span>
+                  <span className="line-clamp-2 min-w-0 font-medium">{t.title}</span>
                   {t.location && (
                     <span className="flex items-center gap-1 opacity-70">
-                      <MapPin className="size-3" aria-hidden /> {t.location}
+                      <MapPin className="size-3 shrink-0" aria-hidden />
+                      <span className="line-clamp-1">{t.location}</span>
                     </span>
                   )}
                   <Badges task={t} all={all} projects={projects} />

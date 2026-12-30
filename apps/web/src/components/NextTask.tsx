@@ -26,7 +26,7 @@ export function NextTask({ all: tasks, projects, now, actions }: ViewProps) {
         {shown ? (
           <>
             <button className="block text-left text-lg font-semibold" onClick={() => actions.open(shown.id)}>
-              {shown.title}
+              <span className="line-clamp-2">{shown.title}</span>
             </button>
             <Badges task={shown} all={tasks} projects={projects} />
           </>

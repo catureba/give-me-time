@@ -23,7 +23,7 @@ export function Table({ tasks, projects, actions }: ViewProps) {
     });
 
   const head = (key: Key, label: string) => (
-    <th className="px-3 py-2 text-left" aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
+    <th className="px-3 py-2 text-left max-sm:px-2" aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
       <button onClick={() => setSort({ key, dir: sort.key === key ? (-sort.dir as 1 | -1) : 1 })}>
         {label} {sort.key === key ? (sort.dir === 1 ? "↑" : "↓") : ""}
       </button>
@@ -44,9 +44,9 @@ export function Table({ tasks, projects, actions }: ViewProps) {
         ]}
       />
       <div className="card overflow-x-auto">
-        <table className="w-full min-w-[36rem] text-sm">
-          <thead className="text-xs text-zinc-500">
-            <tr>
+        <table className="w-full text-sm max-sm:block sm:min-w-[36rem]">
+          <thead className="text-xs text-zinc-500 max-sm:block">
+            <tr className="max-sm:flex max-sm:flex-wrap">
               {head("title", "Tarefa")}
               {head("date", "Quando")}
               {head("priority", "Prioridade")}
@@ -54,23 +54,23 @@ export function Table({ tasks, projects, actions }: ViewProps) {
               {head("project", "Projeto")}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:block">
             {list.map((t) => (
-              <tr key={t.id} className="cursor-pointer border-t border-zinc-200 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800" onClick={() => actions.open(t.id)}>
-                <td className="px-3 py-2">
+              <tr key={t.id} className="max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3 max-sm:px-3 max-sm:py-2 max-sm:[&>td]:p-0 cursor-pointer border-t border-zinc-200 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800" onClick={() => actions.open(t.id)}>
+                <td className="max-w-sm px-3 py-2 wrap-anywhere max-sm:w-full max-sm:max-w-full">
                   <button className="flex items-center gap-2 text-left font-medium">
                     {t.color && <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[t.color]}`} />}
-                    {t.title}
+                    <span className="line-clamp-2">{t.title}</span>
                   </button>
                   <span className="text-xs text-zinc-500">{t.labels.map((l) => `#${l}`).join(" ")}</span>
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-3 py-2 max-sm:text-xs max-sm:text-zinc-500">
                   {t.date ? `${dayLabel(t.date, { day: "2-digit", month: "2-digit", year: "2-digit" })}${t.startMin === null ? "" : ` ${formatMinute(t.startMin)}`}` : "—"}
                   {t.recurrence && t.date && <span className="block text-xs text-zinc-500">{describeRecurrence(t.recurrence, t.date)}</span>}
                 </td>
-                <td className="px-3 py-2">{PRIORITY_LABEL[t.priority]}</td>
-                <td className="px-3 py-2">{t.estimateMin} min</td>
-                <td className="px-3 py-2">{projectName(t) || "—"}</td>
+                <td className="px-3 py-2 max-sm:text-xs max-sm:text-zinc-500">{PRIORITY_LABEL[t.priority]}</td>
+                <td className="px-3 py-2 max-sm:text-xs max-sm:text-zinc-500">{t.estimateMin} min</td>
+                <td className={`px-3 py-2 max-sm:text-xs max-sm:text-zinc-500 ${projectName(t) ? "" : "max-sm:hidden"}`}>{projectName(t) || "—"}</td>
               </tr>
             ))}
           </tbody>

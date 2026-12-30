@@ -9,3 +9,4 @@ export * from "./people";
 export * from "./gcal";
 export * from "./diet";
 export * from "./connections";
+export * from "./goals";

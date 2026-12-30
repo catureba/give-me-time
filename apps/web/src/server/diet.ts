@@ -1,27 +1,34 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, between, eq } from "drizzle-orm";
+import { and, asc, between, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
   MEALS,
+  TRACKED,
+  onTarget,
   addDays,
   dateSchema,
   entrySchema,
   fold,
   foodSchema,
   goalsSchema,
+  profileSchema,
+  suggestGoals,
+  zonedNow,
   nutritionFor,
   recipeNutrition,
   recipeSchema,
   resolveQuantity,
   totals,
+  weightSchema,
   type Entry,
   type Food,
   type Goals,
 } from "@gmt/core";
+import { TIME_ZONE } from "./config";
 import { getDb } from "./db";
 import { UserError } from "./errors";
-import { dietGoals, foodEntries, foods } from "./schema";
+import { bodyWeights, dietProfile, foodEntries, foods, goalHistory } from "./schema";
 
 const now = () => new Date().toISOString();
 
@@ -275,21 +282,90 @@ export async function copyMeal(input: unknown) {
 }
 
 const NO_GOALS: Goals = { kcal: null, protein: null, carbs: null, fat: null, fiber: null };
+const today = () => zonedNow(TIME_ZONE).date;
 
-export async function getGoals(): Promise<Goals> {
+export type GoalChange = Goals & { date: string };
+
+/** Every change of goals, the oldest first. */
+export async function getGoalHistory(): Promise<GoalChange[]> {
   const db = await getDb();
-  const [row] = await db.select().from(dietGoals).where(eq(dietGoals.id, 1));
+  return db.select().from(goalHistory).orderBy(asc(goalHistory.date));
+}
+
+/** What was in force on that day. Days older than the first change use the first one. */
+function goalsOn(history: GoalChange[], date: string): Goals {
+  const row = history.findLast((g) => g.date <= date) ?? history[0];
   if (!row) return NO_GOALS;
   const { kcal, protein, carbs, fat, fiber } = row;
   return { kcal, protein, carbs, fat, fiber };
 }
 
-/** Only what is sent changes; null removes a goal. */
+export const getGoals = async (date = today()) => goalsOn(await getGoalHistory(), date);
+
+/** Only what is sent changes; null removes a goal. Counts from today on: past days keep theirs. */
 export async function setGoals(input: unknown) {
-  const goals = { ...(await getGoals()), ...goalsSchema.parse(input) };
+  const sent = goalsSchema.parse(input);
+  const history = await getGoalHistory();
+  const date = today();
+  const goals = { ...goalsOn(history, date), ...sent };
   const db = await getDb();
-  await db.insert(dietGoals).values({ id: 1, ...goals }).onConflictDoUpdate({ target: dietGoals.id, set: goals });
+  await db.insert(goalHistory).values({ date, ...goals }).onConflictDoUpdate({ target: goalHistory.date, set: goals });
   return goals;
+}
+
+/** Undoes one change: its days go back to the goals before it. */
+export async function deleteGoalChange(date: string) {
+  const db = await getDb();
+  const [gone] = await db.delete(goalHistory).where(eq(goalHistory.date, dateSchema.parse(date))).returning();
+  if (!gone) throw new UserError("Nenhuma mudança de meta nesse dia", 404);
+}
+
+export async function getProfile() {
+  const db = await getDb();
+  const [row] = await db.select().from(dietProfile).where(eq(dietProfile.id, 1));
+  if (!row) return null;
+  const { sex, birthYear, heightCm, activity, objective } = row;
+  return { sex, birthYear, heightCm, activity, objective };
+}
+
+export async function saveProfile(input: unknown) {
+  const profile = profileSchema.parse(input);
+  const db = await getDb();
+  await db.insert(dietProfile).values({ id: 1, ...profile }).onConflictDoUpdate({ target: dietProfile.id, set: profile });
+  return profile;
+}
+
+export async function latestWeight() {
+  const db = await getDb();
+  const [row] = await db.select().from(bodyWeights).orderBy(desc(bodyWeights.date)).limit(1);
+  return row ?? null;
+}
+
+/** Calculates without applying. What is not sent comes from the saved profile and the last weighing. */
+export async function calculateGoals(input: Record<string, unknown> & { kg?: number }) {
+  const { kg: sentKg, ...sent } = input;
+  const given = Object.fromEntries(Object.entries(sent).filter(([, v]) => v !== undefined));
+  const parsed = profileSchema.safeParse({ ...(await getProfile()), ...given });
+  if (!parsed.success) {
+    throw new UserError("Para calcular preciso de sexo, ano de nascimento, altura, nível de atividade e objetivo");
+  }
+  const kg = sentKg ?? (await latestWeight())?.kg;
+  if (!kg) throw new UserError("Informe o peso atual ou registre uma pesagem");
+  let result;
+  try {
+    result = suggestGoals(parsed.data, kg, Number(today().slice(0, 4)));
+  } catch (error) {
+    if (error instanceof RangeError) throw new UserError(error.message);
+    throw error;
+  }
+  await saveProfile(parsed.data);
+  return { ...result, kg, profile: parsed.data };
+}
+
+/** What the goals screen shows. */
+export async function getGoalScreen() {
+  const [history, profile, weight] = await Promise.all([getGoalHistory(), getProfile(), latestWeight()]);
+  return { goals: goalsOn(history, today()), history, profile, kg: weight?.kg ?? null };
 }
 
 async function entriesBetween(from: string, to: string): Promise<Entry[]> {
@@ -299,7 +375,7 @@ async function entriesBetween(from: string, to: string): Promise<Entry[]> {
 
 export async function getDiary(date: string) {
   const day = dateSchema.parse(date);
-  const [month, goals] = await Promise.all([entriesBetween(addDays(day, -30), day), getGoals()]);
+  const [month, goals] = await Promise.all([entriesBetween(addDays(day, -30), day), getGoals(day)]);
   const entries = month.filter((e) => e.date === day);
   // What the screen offers first: the foods eaten most often lately.
   const uses = new Map<string, number>();
@@ -314,11 +390,11 @@ export async function getHistory(from: string, to: string) {
   dateSchema.parse(from);
   dateSchema.parse(to);
   if (to < from || addDays(from, 366) < to) throw new UserError("Período inválido (até um ano)");
-  const [entries, goals] = await Promise.all([entriesBetween(from, to), getGoals()]);
+  const [entries, changes] = await Promise.all([entriesBetween(from, to), getGoalHistory()]);
   const days = [];
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const mine = entries.filter((e) => e.date === date);
-    days.push({ date, entries: mine.length, ...totals(mine) });
+    days.push({ date, entries: mine.length, ...totals(mine), goals: goalsOn(changes, date) });
   }
   // Days with nothing logged are unknown, not a day without eating.
   const logged = days.filter((d) => d.entries);
@@ -326,5 +402,31 @@ export async function getHistory(from: string, to: string) {
   const average = Object.fromEntries(
     Object.entries(sum).map(([k, v]) => [k, logged.length ? Math.round((v / logged.length) * 10) / 10 : 0]),
   ) as typeof sum;
-  return { days, average, loggedDays: logged.length, goals };
+  // For each goal: on how many of the logged days that had it was it met.
+  const adherence = TRACKED.flatMap((key) => {
+    const counted = logged.filter((d) => d.goals[key] !== null);
+    if (!counted.length) return [];
+    return [{ key, met: counted.filter((d) => onTarget(key, d[key], d.goals[key]!)).length, days: counted.length }];
+  });
+  return { days, average, loggedDays: logged.length, goals: goalsOn(changes, to), adherence };
+}
+
+export async function setWeight(input: unknown) {
+  const weight = weightSchema.parse(input);
+  const db = await getDb();
+  await db.insert(bodyWeights).values(weight).onConflictDoUpdate({ target: bodyWeights.date, set: weight });
+  return weight;
+}
+
+export async function getWeights(from: string, to: string) {
+  dateSchema.parse(from);
+  dateSchema.parse(to);
+  const db = await getDb();
+  return db.select().from(bodyWeights).where(between(bodyWeights.date, from, to)).orderBy(asc(bodyWeights.date));
+}
+
+export async function deleteWeight(date: string) {
+  const db = await getDb();
+  const [gone] = await db.delete(bodyWeights).where(eq(bodyWeights.date, dateSchema.parse(date))).returning();
+  if (!gone) throw new UserError("Nenhum peso nesse dia", 404);
 }

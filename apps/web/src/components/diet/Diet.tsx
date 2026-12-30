@@ -6,10 +6,12 @@ import { request } from "../api";
 import { Loading, Segmented } from "../ui";
 import { Foods, Recipes } from "./Catalog";
 import { Day } from "./Day";
+import { GoalSettings } from "./Goals";
 import { History } from "./History";
+import { WeightLog } from "./Weight";
 import { ErrorText, type Diary } from "./shared";
 
-const TABS = { day: "Diário", history: "Evolução", recipes: "Receitas", foods: "Alimentos" } as const;
+const TABS = { day: "Diário", goals: "Metas", weight: "Peso", history: "Evolução", recipes: "Receitas", foods: "Alimentos" } as const;
 
 export function Diet({ now }: { now: ZonedNow }) {
   const [tab, setTab] = useState<keyof typeof TABS>("day");
@@ -57,14 +59,18 @@ export function Diet({ now }: { now: ZonedNow }) {
         options={(Object.keys(TABS) as (keyof typeof TABS)[]).map((value) => ({ value, label: TABS[value] }))}
       />
       <ErrorText text={error} />
-      {tab === "history" ? (
+      {tab === "goals" ? (
+        <GoalSettings today={now.date} onSaved={refresh} />
+      ) : tab === "weight" ? (
+        <WeightLog today={now.date} />
+      ) : tab === "history" ? (
         <History today={now.date} onDay={openDay} />
       ) : tab === "foods" ? (
         <Foods foods={foods} onChange={refresh} />
       ) : tab === "recipes" ? (
         <Recipes foods={foods} onChange={refresh} />
       ) : diary?.date === date ? (
-        <Day diary={diary} foods={foods} today={now.date} minute={now.minute} onDate={openDay} onChange={refresh} />
+        <Day diary={diary} foods={foods} today={now.date} minute={now.minute} onDate={openDay} onChange={refresh} onGoals={() => setTab("goals")} />
       ) : (
         <Loading />
       )}

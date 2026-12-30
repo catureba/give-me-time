@@ -426,7 +426,7 @@ export function People({ initialId }: { initialId?: string }) {
         ) : (
           <Empty icon={Users} title="Nenhuma pessoa ainda" text="Cadastre aqui ou peça para a sua IA." />
         ))}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((p) => (
           <li key={p.id}>
             <button className="card flex w-full items-center gap-3 p-3 text-left hover:border-violet-400" onClick={() => setOpen(p.id)}>

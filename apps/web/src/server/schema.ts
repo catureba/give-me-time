@@ -1,4 +1,4 @@
-import { COLORS, MEALS, type Birthday, type Recipe, type Recurrence, type Serving, type Synced } from "@gmt/core";
+import { COLORS, ACTIVITIES, MEALS, OBJECTIVES, SEXES, type Birthday, type Recipe, type Recurrence, type Serving, type Synced } from "@gmt/core";
 import { integer, sqliteTable, text, index, primaryKey, real } from "drizzle-orm/sqlite-core";
 
 export const tasks = sqliteTable(
@@ -227,7 +227,34 @@ export const foodEntries = sqliteTable(
   (t) => [index("food_entries_date_idx").on(t.date)],
 );
 
-/** A single row, id 1. */
+/** One weighing a day: saving the same day again corrects it. */
+export const bodyWeights = sqliteTable("body_weights", {
+  date: text("date").primaryKey(),
+  kg: real("kg").notNull(),
+});
+
+const goalColumns = () => ({
+  kcal: real("kcal"),
+  protein: real("protein"),
+  carbs: real("carbs"),
+  fat: real("fat"),
+  fiber: real("fiber"),
+});
+
+/** The goals from that day on, until the next change. */
+export const goalHistory = sqliteTable("goal_history", { date: text("date").primaryKey(), ...goalColumns() });
+
+/** What the calculator was last filled with. A single row, id 1. */
+export const dietProfile = sqliteTable("diet_profile", {
+  id: integer("id").primaryKey(),
+  sex: text("sex", { enum: SEXES }).notNull(),
+  birthYear: integer("birth_year").notNull(),
+  heightCm: real("height_cm").notNull(),
+  activity: text("activity", { enum: ACTIVITIES }).notNull(),
+  objective: text("objective", { enum: OBJECTIVES }).notNull(),
+});
+
+/** Replaced by goalHistory. Kept so that nothing is dropped during a deploy. */
 export const dietGoals = sqliteTable("diet_goals", {
   id: integer("id").primaryKey(),
   kcal: real("kcal"),

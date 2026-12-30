@@ -213,7 +213,7 @@ export function Connect() {
             </ul>
             <div className="sticky bottom-20 flex justify-center md:bottom-4">
               <button
-                className="btn-primary shadow-lg"
+                className="btn-primary shadow-lg !whitespace-normal"
                 disabled={busy || picked.length === 0}
                 onClick={() =>
                   run(async () => {

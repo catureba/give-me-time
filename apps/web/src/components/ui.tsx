@@ -87,13 +87,13 @@ export function Modal({
           className={cx(
             "fixed z-40 flex flex-col bg-white shadow-2xl outline-none dark:bg-zinc-900",
             side
-              ? "inset-y-0 right-0 w-full max-w-lg border-l border-zinc-200 dark:border-zinc-800"
-              : "inset-x-0 bottom-0 max-h-[92dvh] rounded-t-2xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl",
+              ? "inset-y-0 right-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] w-full max-w-lg border-l border-zinc-200 dark:border-zinc-800"
+              : "inset-x-0 bottom-0 max-h-[92dvh] pb-[env(safe-area-inset-bottom)] sm:pb-0 rounded-t-2xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl",
           )}
         >
           <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-2">
-            <div>
-              <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
+            <div className="min-w-0">
+              <Dialog.Title className="line-clamp-2 text-base font-semibold">{title}</Dialog.Title>
               {description && <Dialog.Description className="text-sm text-zinc-500">{description}</Dialog.Description>}
             </div>
             <Dialog.Close className="icon-btn -mr-2" aria-label="Fechar">
@@ -219,6 +219,14 @@ export function Pop({ trigger, children }: { trigger: ReactNode; children: React
   );
 }
 
+/** Scrolls only sideways, inside the options: scrollIntoView would move the page too. */
+const reveal = (el: HTMLElement | null) => {
+  const box = el?.parentElement;
+  if (!el || !box) return;
+  const left = el.offsetLeft - box.offsetLeft;
+  if (left < box.scrollLeft || left + el.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = left - (box.clientWidth - el.offsetWidth) / 2;
+};
+
 /** A few exclusive options side by side. */
 export function Segmented<T extends string>({ value, options, onChange, label }: {
   value: T;
@@ -227,15 +235,16 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg bg-zinc-200/60 p-0.5 dark:bg-zinc-800/60">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full overflow-x-auto [scrollbar-width:none] rounded-lg bg-zinc-200/60 p-0.5 dark:bg-zinc-800/60">
       {options.map(({ value: v, label: text, icon: Icon }) => (
         <button
           key={v}
           type="button"
           role="radio"
           aria-checked={value === v}
+          ref={value === v ? reveal : undefined}
           className={cx(
-            "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium",
+            "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium pointer-coarse:py-2 max-sm:py-2",
             value === v ? "bg-white shadow-sm dark:bg-zinc-950" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100",
           )}
           onClick={() => onChange(v)}
@@ -311,7 +320,7 @@ export const Loading = () => (
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
     <header className="mb-5 flex flex-wrap items-center gap-3">
-      <div className="mr-auto">
+      <div className="mr-auto max-sm:w-full">
         <h1 className="text-2xl font-semibold tracking-tight first-letter:uppercase">{title}</h1>
         {subtitle && <p className="text-sm text-zinc-500 first-letter:uppercase">{subtitle}</p>}
       </div>

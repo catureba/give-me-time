@@ -129,6 +129,12 @@ export type RecipeInput = z.input<typeof recipeSchema>;
 const goal = z.number().positive().max(20_000).nullable().optional();
 export const goalsSchema = z.object({ kcal: goal, protein: goal, carbs: goal, fat: goal, fiber: goal });
 
+export const weightSchema = z.object({
+  date: dateSchema,
+  kg: z.number().min(20, "Peso entre 20 e 400 kg").max(400, "Peso entre 20 e 400 kg"),
+});
+export type Weight = z.infer<typeof weightSchema>;
+
 export const entrySchema = quantitySchema.extend({
   date: dateSchema,
   meal: z.enum(MEALS),

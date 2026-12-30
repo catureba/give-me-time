@@ -8,11 +8,11 @@ export function Birthdays({ people, date }: { people: Person[]; date: string }) 
     <Link
       key={person.id}
       href={`/people?id=${person.id}`}
-      className="flex items-center gap-1 rounded-md bg-pink-100 px-1.5 py-0.5 text-xs text-pink-900 dark:bg-pink-950/60 dark:text-pink-200"
+      className="flex min-w-0 items-center gap-1 rounded-md bg-pink-100 px-1.5 py-0.5 text-xs text-pink-900 dark:bg-pink-950/60 dark:text-pink-200"
       title={`Aniversário de ${person.name}${age === null ? "" : `: ${age} anos`}`}
     >
       <Cake className="size-3 shrink-0" aria-hidden />
-      <span className="truncate">{person.nickname || person.name}</span>
+      <span className="min-w-0 truncate">{person.nickname || person.name}</span>
     </Link>
   ));
 }

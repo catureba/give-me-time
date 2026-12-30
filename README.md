@@ -84,7 +84,7 @@ Ainda não há: lembrete com o app fechado, convidados, evento com horário que 
 
 ## Dieta
 
-Aba com diário por refeição, metas, evolução, receitas e cadastro de alimentos. O app não conhece nutrição: guarda os valores por 100 g/ml que forem informados e faz as contas. Pelo MCP, a IA busca o alimento, usa o cadastro existente ou cria um novo, e registra o consumo (`buscar_alimentos`, `registrar_consumo`, `salvar_receita`, `resumo_do_dia`, `historico_dieta`, `definir_metas`).
+Aba com diário por refeição, peso diário, metas (calculadora, histórico e aderência), evolução, receitas e cadastro de alimentos. O app não conhece nutrição: guarda os valores por 100 g/ml que forem informados e faz as contas. Pelo MCP, a IA busca o alimento, usa o cadastro existente ou cria um novo, e registra o consumo (`buscar_alimentos`, `registrar_consumo`, `salvar_receita`, `resumo_do_dia`, `historico_dieta`, `ver_metas`, `calcular_metas`, `definir_metas`, `excluir_mudanca_de_meta`, `registrar_peso`, `historico_peso`).
 
 ## CI/CD e troca sem downtime
 

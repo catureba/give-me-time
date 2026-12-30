@@ -78,7 +78,7 @@ export function FoodSearch({
         {list.map((f) => (
           <li key={f.id}>
             <button type="button" className="flex w-full justify-between gap-3 px-1 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800" onClick={() => onPick(f)}>
-              <span>
+              <span className="min-w-0">
                 {f.name}
                 {f.brand && <span className="text-zinc-500"> · {f.brand}</span>}
                 {f.recipe && <span className="text-zinc-500"> · receita</span>}

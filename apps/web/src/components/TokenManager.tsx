@@ -19,8 +19,8 @@ function Rows({ items, onRevoke, onPeople }: { items: Token[]; onRevoke: (item: 
     <ul className="space-y-2 text-sm">
       {items.map((t) => (
         <li key={t.id} className="flex items-center justify-between gap-2 card p-4">
-          <span>
-            <span className="font-medium">{t.name}</span>
+          <span className="min-w-0">
+            <span className="line-clamp-2 font-medium">{t.name}</span>
             <span className="block text-xs text-zinc-500">
               Criado em {when(t.createdAt)} · {t.lastUsedAt ? `usado em ${when(t.lastUsedAt)}` : "nunca usado"}
             </span>

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { request } from "../api";
 import { IconButton, ask } from "../ui";
 import { dayLabel } from "../types";
-import { FoodForm, GoalsForm } from "./forms";
+import { FoodForm } from "./forms";
 import { ErrorText, Field, FoodSearch, Modal, asText, num, parseNumber, useSubmit, type Diary } from "./shared";
 
 const MACROS = [
@@ -164,6 +164,7 @@ export function Day({
   minute,
   onDate,
   onChange,
+  onGoals,
 }: {
   diary: Diary;
   foods: Food[];
@@ -171,10 +172,10 @@ export function Day({
   minute: number;
   onDate: (date: string) => void;
   onChange: () => Promise<unknown>;
+  onGoals: () => void;
 }) {
   const [adding, setAdding] = useState<{ meal: Meal; food?: Food; create?: string } | null>(null);
   const [editing, setEditing] = useState<Entry | null>(null);
-  const [goals, setGoals] = useState(false);
   const { error, submit } = useSubmit();
   const { date, entries } = diary;
   const title = date === today ? "Hoje" : date === addDays(today, -1) ? "Ontem" : dayLabel(date, { weekday: "long", day: "numeric", month: "short" });
@@ -192,12 +193,12 @@ export function Day({
         <IconButton icon={ChevronRight} label="Próximo dia" onClick={() => onDate(addDays(date, 1))} />
         <input type="date" className="!w-auto !py-1.5" aria-label="Escolher dia" value={date} onChange={(e) => e.target.value && onDate(e.target.value)} />
         {date !== today && <button className="btn-ghost" onClick={() => onDate(today)}>Hoje</button>}
-        <button className="btn-primary ml-auto" onClick={() => setAdding({ meal: mealAt(minute) })}>
+        <button className="btn-primary ml-auto max-sm:w-full" onClick={() => setAdding({ meal: mealAt(minute) })}>
           <Plus className="size-4" aria-hidden /> Registrar alimento
         </button>
       </div>
 
-      <Summary diary={diary} onGoals={() => setGoals(true)} />
+      <Summary diary={diary} onGoals={onGoals} />
       <ErrorText text={error} />
 
       <div className="card divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -236,8 +237,6 @@ export function Day({
           );
         })}
       </div>
-
-      {goals && <GoalsForm goals={diary.goals} onClose={() => setGoals(false)} onSaved={onChange} />}
 
       {adding && adding.create !== undefined && (
         <FoodForm

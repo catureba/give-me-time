@@ -50,6 +50,20 @@
       "when": 1798038537957,
       "tag": "0006_connection_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798595528739,
+      "tag": "0007_melted_spyke",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798595636460,
+      "tag": "0008_easy_sinister_six",
+      "breakpoints": true
     }
   ]
 }

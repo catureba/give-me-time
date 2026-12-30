@@ -185,7 +185,7 @@ export function Dashboard() {
 
   const toolbar = creating && (
     <>
-      <div className="relative w-full sm:w-52">
+      <div className="relative min-w-0 flex-1 sm:w-52 sm:flex-none">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
         <input className="!py-1.5 !pl-9" type="search" placeholder="Buscar" aria-label="Buscar tarefas" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
@@ -193,7 +193,7 @@ export function Dashboard() {
         trigger={
           <button className={cx("btn", filters > 0 && "!border-violet-500 !text-violet-600")} aria-label="Filtros">
             <ListFilter className="size-4" aria-hidden />
-            {filters > 0 ? filters : "Filtros"}
+            {filters > 0 ? filters : <span className="max-sm:hidden">Filtros</span>}
           </button>
         }
       >
@@ -246,7 +246,7 @@ export function Dashboard() {
             <Segmented label="Visão das tarefas" value={view as TaskView} options={[...TASKS]} onChange={go} />
           )}
           {isCalendar && view !== "list" && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
               <IconButton icon={ChevronLeft} label="Anterior" onClick={() => move(by - 1)} />
               <h2 className="min-w-36 text-center text-sm font-medium first-letter:uppercase">{period}</h2>
               <IconButton icon={ChevronRight} label="Próximo" onClick={() => move(by + 1)} />
@@ -274,7 +274,9 @@ export function Dashboard() {
               <ul className="mt-2 space-y-1">
                 {overdue.map((t) => (
                   <li key={t.id}>
-                    <button className="text-left underline-offset-2 hover:underline" onClick={() => actions.open(t.id)}>{t.title}</button>
+                    <button className="text-left underline-offset-2 hover:underline" onClick={() => actions.open(t.id)}>
+                      <span className="line-clamp-1">{t.title}</span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -284,12 +286,12 @@ export function Dashboard() {
       )}
 
       {view === "" || view === "day" ? (
-        <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-4">
             <NextTask {...props} />
             <Agenda {...props} days={days} />
           </div>
-          <aside>
+          <aside className="min-w-0">
             <Inbox {...props} />
           </aside>
         </div>

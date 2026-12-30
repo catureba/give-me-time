@@ -11,7 +11,11 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+    @apply wrap-anywhere bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+  }
+  /* Columns keep whole words; the free-text cells opt back in. */
+  table {
+    @apply wrap-break-word;
   }
   input,
   select,
@@ -54,6 +58,30 @@
   @apply rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800/80 dark:bg-zinc-900;
 }
 
+/* Phones: iOS zooms into fields under 16px, and a finger needs a bigger target than a mouse. */
+@media (pointer: coarse), (width < 40rem) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .btn,
+  .btn-primary,
+  .btn-ghost,
+  .btn-danger {
+    min-height: 2.5rem;
+  }
+  .icon-btn {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
 /* Rendered task descriptions */
 .markdown :is(h1, h2, h3) {
   @apply mt-3 mb-1 font-semibold;
@@ -69,6 +97,12 @@
 }
 .markdown a {
   @apply text-violet-600 underline;
+}
+.markdown pre {
+  @apply my-2 overflow-x-auto;
+}
+.markdown img {
+  @apply max-w-full;
 }
 .markdown code {
   @apply rounded bg-zinc-200 px-1 dark:bg-zinc-800;
