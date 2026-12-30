@@ -21,6 +21,7 @@ type Run = (work: () => Promise<unknown>) => Promise<boolean>;
 const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 const photoUrl = (name: string) => `/api/uploads/${name}`;
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString("pt-BR", { month: "long" }));
 
 function Avatar({ person, size }: { person: Pick<Person, "name" | "photo">; size: string }) {
   return person.photo ? (
@@ -348,6 +349,8 @@ export function People({ initialId }: { initialId?: string }) {
   const [managing, setManaging] = useState(false);
   const [search, setSearch] = useState("");
   const [circle, setCircle] = useState("");
+  const [city, setCity] = useState("");
+  const [month, setMonth] = useState("");
 
   const load = useCallback(() => request<Directory>("/api/people").then(setData), []);
   useEffect(() => {
@@ -376,8 +379,21 @@ export function People({ initialId }: { initialId?: string }) {
   const shown = data.people.filter(
     (p) =>
       (!term || fold([p.name, p.nickname, p.city, p.notes, ...p.emails, ...p.phones, ...circlesOf(p.id).flatMap((c) => [c.name, ...c.places])].join("\n")).includes(term)) &&
-      (!circle || circlesOf(p.id).some((c) => c.id === circle)),
+      (!circle || circlesOf(p.id).some((c) => c.id === circle)) &&
+      (!city || fold(p.city?.trim() ?? "") === city) &&
+      (!month || p.birthday?.month === Number(month)),
   );
+  // One option per city, however it was typed (accents, capitals).
+  const cities = [...new Map(data.people.flatMap((p) => (p.city?.trim() ? [[fold(p.city.trim()), p.city.trim()] as const] : [])))]
+    .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  const hasBirthdays = data.people.some((p) => p.birthday);
+  const filtered = !!(search || circle || city || month);
+  const clear = () => {
+    setSearch("");
+    setCircle("");
+    setCity("");
+    setMonth("");
+  };
   const close = () => {
     setOpen(null);
     setError("");
@@ -391,14 +407,6 @@ export function People({ initialId }: { initialId?: string }) {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
           <input type="search" className="!py-1.5 !pl-9" placeholder="Nome, lugar, anotação" aria-label="Buscar pessoas" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        {data.circles.length > 0 && (
-          <select className="!w-auto !py-1.5" aria-label="Círculo" value={circle} onChange={(e) => setCircle(e.target.value)}>
-            <option value="">Todos os círculos</option>
-            {data.circles.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-        )}
         <Link href="/people/connect" className="btn">
           <Waypoints className="size-4" aria-hidden /> Conectar
         </Link>
@@ -408,6 +416,40 @@ export function People({ initialId }: { initialId?: string }) {
         </button>
       </PageHeader>
       {error && !open && !managing && <Alert tone="error">{error}</Alert>}
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        {data.circles.length > 0 && (
+          <select className="sm:!w-auto !py-1.5" aria-label="Círculo" value={circle} onChange={(e) => setCircle(e.target.value)}>
+            <option value="">Todos os círculos</option>
+            {data.circles.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        )}
+        {cities.length > 0 && (
+          <select className="sm:!w-auto !py-1.5" aria-label="Cidade ou bairro" value={city} onChange={(e) => setCity(e.target.value)}>
+            <option value="">Todas as cidades</option>
+            {cities.map(([key, label]) => (
+              <option key={key} value={key}>{label}</option>
+            ))}
+          </select>
+        )}
+        {hasBirthdays && (
+          <select className="sm:!w-auto !py-1.5" aria-label="Mês de aniversário" value={month} onChange={(e) => setMonth(e.target.value)}>
+            <option value="">Aniversário</option>
+            {MONTHS.map((label, i) => (
+              <option key={label} value={i + 1}>Aniv. em {label}</option>
+            ))}
+          </select>
+        )}
+        {filtered && (
+          <>
+            <button type="button" className="btn" onClick={clear}>
+              <X className="size-4" aria-hidden /> Limpar
+            </button>
+            <span className="col-span-2 text-xs text-zinc-500" role="status">{shown.length} de {data.people.length}</span>
+          </>
+        )}
+      </div>
       {soon.length > 0 && (
         <Alert icon={Cake}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -426,18 +468,18 @@ export function People({ initialId }: { initialId?: string }) {
         ) : (
           <Empty icon={Users} title="Nenhuma pessoa ainda" text="Cadastre aqui ou peça para a sua IA." />
         ))}
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {shown.map((p) => (
-          <li key={p.id}>
-            <button className="card flex w-full items-center gap-3 p-3 text-left hover:border-violet-400" onClick={() => setOpen(p.id)}>
-              <Avatar person={p} size="h-11 w-11" />
-              <span className="min-w-0 flex-1">
+          <li key={p.id} className="min-w-0">
+            <button className="card relative flex h-full w-full flex-col items-center gap-2 p-3 text-center sm:flex-row sm:gap-3 sm:text-left hover:border-violet-400" onClick={() => setOpen(p.id)}>
+              <Avatar person={p} size="size-16 text-xl sm:size-11 sm:text-base" />
+              <span className="w-full min-w-0 sm:flex-1">
                 <span className="block truncate text-sm font-medium">{p.name}</span>
                 <span className="block truncate text-xs text-zinc-500">
                   {[...circlesOf(p.id).map((c) => c.name), p.city].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              {p.notes && <FileText className="size-4 shrink-0 text-zinc-400" aria-label="Tem anotações" />}
+              {p.notes && <FileText className="absolute top-2 right-2 size-4 shrink-0 text-zinc-400 sm:static" aria-label="Tem anotações" />}
             </button>
           </li>
         ))}
