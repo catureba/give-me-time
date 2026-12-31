@@ -13,6 +13,7 @@ export async function createToken(name: string) {
     name,
     hash: sha256(token),
     createdAt: new Date().toISOString(),
+    people: true,
   });
   return token;
 }

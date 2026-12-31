@@ -44,7 +44,8 @@ export default async function Authorize({ searchParams }: PageProps<"/oauth/auth
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6 text-center">
       <h1 className="text-xl font-semibold">Conectar ao Give Me Time?</h1>
       <p className="text-sm">
-        <strong>{request.clientName}</strong> quer ler, criar, alterar e excluir suas tarefas.
+        <strong>{request.clientName}</strong> quer ler, criar, alterar e excluir suas
+        tarefas, dieta, pessoas e círculos, e controlar a sincronização com o Google Agenda.
       </p>
       <p className="text-xs text-zinc-500">
         Você voltará para <strong>{new URL(request.redirectUri).host}</strong>. Só permita se foi você que

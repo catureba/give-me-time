@@ -357,6 +357,19 @@ export function registerDietTools(server: McpServer, reply: Reply) {
   );
 
   server.registerTool(
+    "copiar_refeicao",
+    {
+      description: 'Repete num dia o que foi registrado numa refeição de outro ("o mesmo café de ontem")',
+      inputSchema: z.object({ de: dateSchema, para: dateSchema.optional().describe("Padrão: hoje"), refeicao: meal }),
+    },
+    ({ de, para, refeicao }) =>
+      reply(async () => {
+        const entries = await service.copyMeal({ from: de, to: para ?? today(), meal: toMeal(refeicao) });
+        return { registrados: entries.map(showEntry) };
+      }),
+  );
+
+  server.registerTool(
     "resumo_do_dia",
     {
       description: "O que foi comido num dia (padrão: hoje), totais, metas e quanto falta (negativo = passou)",
@@ -409,6 +422,20 @@ export function registerDietTools(server: McpServer, reply: Reply) {
         const to = ate ?? today();
         const list = await service.getWeights(de ?? addDays(to, -29), to);
         return { pesagens: list.map((w) => ({ data: w.date, kg: w.kg })) };
+      }),
+  );
+
+  server.registerTool(
+    "excluir_peso",
+    {
+      description: "Apaga a pesagem de um dia. Confirme com o usuário antes.",
+      inputSchema: z.object({ data: dateSchema, confirmar: z.literal(true) }),
+      annotations: destructive,
+    },
+    ({ data }) =>
+      reply(async () => {
+        await service.deleteWeight(data);
+        return { excluida: data };
       }),
   );
 

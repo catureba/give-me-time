@@ -35,7 +35,7 @@ Pela IA dá para organizar em lote: importar uma lista (com prévia e aviso de d
 
 Na tela **Pessoas**, o botão **Conectar** abre o jogo: "Se conhecem?" pergunta um par por vez e "Quem é daqui?" coloca várias pessoas num círculo. A meta é de 10 respostas por dia, e cada uma vale 2 XP.
 
-Uma IA só enxerga essas informações depois que você marca **Acessar pessoas e círculos** na conexão dela, em **Conectar IA**.
+Toda conexão de IA nova já vem com acesso a essas informações. Para tirar, desmarque **Acessar pessoas e círculos** na conexão dela, em **Conectar IA**.
 
 ## Google Agenda
 
@@ -98,7 +98,7 @@ Como as duas versões dividem o banco durante a troca, uma migração não pode 
 
 ## Conectar uma IA (MCP)
 
-O endereço é `https://seu-dominio/api/mcp`. A IA conectada lista, busca, cria, edita, inicia, conclui, arquiva e exclui tarefas, vê e anexa imagens, consulta agenda, histórico e progresso. Com a permissão de pessoas, também cadastra, relaciona e consulta pessoas, círculos e aniversariantes. Ela não gerencia tokens nem conexões. A IA abre uma página do app, você entra com Google e clica em **Permitir**. O passo a passo para Claude, ChatGPT e Claude Code está em **Conectar IA**, dentro do app, onde também dá para revogar cada conexão.
+O endereço é `https://seu-dominio/api/mcp`. A IA conectada lista, busca, cria, edita, inicia, conclui, arquiva e exclui tarefas, vê e anexa imagens, consulta agenda, histórico e progresso, cuida da dieta e da sincronização com o Google Agenda. Também cadastra, relaciona e consulta pessoas, círculos e aniversariantes. Ela não gerencia tokens nem conexões. A IA abre uma página do app, você entra com Google e clica em **Permitir**. O passo a passo para Claude, ChatGPT e Claude Code está em **Conectar IA**, dentro do app, onde também dá para revogar cada conexão.
 
 Só são aceitos como retorno o claude.ai, o claude.com, o chatgpt.com e programas no próprio computador (`localhost`). Para programas sem navegador existe o token manual.
 

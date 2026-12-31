@@ -65,6 +65,7 @@ async function reader() {
     nome: p.name,
     apelido: p.nickname || undefined,
     tem_foto: p.photo ? true : undefined,
+    fotos: some(p.photos),
     emails: some(p.emails),
     telefones: some(p.phones),
     aniversario: birthdayText(p.birthday),
@@ -176,38 +177,83 @@ export function registerPeopleTools(server: McpServer, reply: Reply) {
     ({ id }) => reply(async () => (await service.deletePerson(id), { excluida: id })),
   );
 
+  /** A name is only accepted if it belongs to this person. */
+  const ownPhoto = (person: Person, name: string) => {
+    if (name !== person.photo && !person.photos.includes(name)) throw new UserError("Essa foto não é desta pessoa");
+    return name;
+  };
+
   server.registerTool(
     "definir_foto",
     {
-      description: "Define a foto de perfil (recortada em 1000x1000) e a guarda nas fotos da pessoa. PNG, JPG, GIF ou WebP até 5 MB",
-      inputSchema: z.object({ id, conteudo_base64: z.base64().max(MAX_BASE64, "Imagem maior que 5 MB") }),
+      description:
+        "Define a foto de perfil (recortada em 1000x1000). Envie conteudo_base64 (PNG, JPG, GIF ou WebP até 5 MB), que também é guardada nas fotos da pessoa, ou foto, o nome de uma que já está em fotos",
+      inputSchema: z.object({
+        id,
+        conteudo_base64: z.base64().max(MAX_BASE64, "Imagem maior que 5 MB").optional(),
+        foto: z.string().optional(),
+      }),
     },
-    ({ id, conteudo_base64 }) =>
+    ({ id, conteudo_base64, foto }) =>
       reply(async () => {
         // Check first, so a bad id or a full gallery leaves no orphan file.
-        const { photos } = await service.getPerson(id);
-        if (photos.length >= MAX_PHOTOS) throw new UserError(`Limite de ${MAX_PHOTOS} fotos por pessoa`);
-        const file = new File([Buffer.from(conteudo_base64, "base64")], "foto");
+        const person = await service.getPerson(id);
+        if (!conteudo_base64 === !foto) throw new UserError("Envie conteudo_base64 ou foto");
+        if (foto) {
+          const { bytes } = await loadImage(ownPhoto(person, foto));
+          const profile = await savePhoto(new File([new Uint8Array(bytes)], "foto"), "profile");
+          await service.updatePerson(id, { photo: profile });
+          return shown(id);
+        }
+        if (person.photos.length >= MAX_PHOTOS) throw new UserError(`Limite de ${MAX_PHOTOS} fotos por pessoa`);
+        const file = new File([Buffer.from(conteudo_base64!, "base64")], "foto");
         const full = await savePhoto(file, "photo");
         const photo = await savePhoto(file, "profile");
-        await service.updatePerson(id, { photo, photos: [...photos, full] });
+        await service.updatePerson(id, { photo, photos: [...person.photos, full] });
         return shown(id);
       }),
   );
 
   server.registerTool(
     "ver_foto",
-    { description: "Mostra a foto de uma pessoa", inputSchema: z.object({ id }), annotations: readOnly },
-    async ({ id }) => {
+    {
+      description: "Mostra a foto de perfil de uma pessoa, ou outra das fotos dela",
+      inputSchema: z.object({ id, foto: z.string().optional().describe("Nome que aparece em fotos") }),
+      annotations: readOnly,
+    },
+    async ({ id, foto }) => {
       try {
-        const { photo } = await service.getPerson(id);
-        if (!photo) throw new UserError("Essa pessoa não tem foto");
-        const { bytes, mimeType } = await loadImage(photo);
+        const person = await service.getPerson(id);
+        const name = foto ? ownPhoto(person, foto) : person.photo;
+        if (!name) throw new UserError("Essa pessoa não tem foto de perfil");
+        const { bytes, mimeType } = await loadImage(name);
         return { content: [{ type: "image" as const, data: bytes.toString("base64"), mimeType }] };
       } catch (error) {
         return reply(() => Promise.reject(error));
       }
     },
+  );
+
+  server.registerTool(
+    "remover_foto",
+    {
+      description:
+        "Apaga uma das fotos de uma pessoa. Sem foto, só tira a foto de perfil. Confirme com o usuário antes.",
+      inputSchema: z.object({ id, foto: z.string().optional(), confirmar: z.literal(true) }),
+      annotations: destructive,
+    },
+    ({ id, foto }) =>
+      reply(async () => {
+        const person = await service.getPerson(id);
+        const name = foto && ownPhoto(person, foto);
+        await service.updatePerson(
+          id,
+          name
+            ? { photos: person.photos.filter((p) => p !== name), ...(person.photo === name && { photo: null }) }
+            : { photo: null },
+        );
+        return shown(id);
+      }),
   );
 
   server.registerTool(
@@ -415,6 +461,21 @@ export function registerPeopleTools(server: McpServer, reply: Reply) {
           }),
         );
         return { gravadas: saved };
+      }),
+  );
+
+  server.registerTool(
+    "desfazer_resposta_conexao",
+    {
+      description:
+        "Apaga a resposta dada sobre um par, que volta a ser sugerido. Se era uma relação, ela também é apagada. Confirme com o usuário antes.",
+      inputSchema: z.object({ pessoa_a_id: z.string(), pessoa_b_id: z.string(), confirmar: z.literal(true) }),
+      annotations: destructive,
+    },
+    ({ pessoa_a_id, pessoa_b_id }) =>
+      reply(async () => {
+        await service.undoAnswer({ personId: pessoa_a_id, relatedId: pessoa_b_id });
+        return { desfeita: true };
       }),
   );
 

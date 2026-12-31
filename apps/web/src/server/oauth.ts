@@ -159,6 +159,8 @@ export async function exchangeToken(form: URLSearchParams) {
       clientId,
       name: client.name,
       createdAt: new Date().toISOString(),
+      // Full access from the start; the user can turn people off under Conectar IA.
+      people: true,
       ...tokens.row,
     });
     return tokens.response;

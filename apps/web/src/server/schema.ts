@@ -63,7 +63,7 @@ export const apiTokens = sqliteTable("api_tokens", {
   hash: text("hash").notNull().unique(),
   createdAt: text("created_at").notNull(),
   lastUsedAt: text("last_used_at"),
-  /** May this connection read and change people? Off until the user turns it on. */
+  /** May this connection read and change people? New connections start with it on. */
   people: integer("people", { mode: "boolean" }).notNull().default(false),
 });
 
